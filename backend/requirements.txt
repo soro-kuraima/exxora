@@ -1,0 +1,9 @@
+google-adk>=1.26.0,<2.0.0
+google-genai>=1.56.0,<2.0.0
+crawl4ai>=0.8.0,<1.0.0
+fastapi[standard]>=0.135.0,<1.0.0
+uvicorn[standard]>=0.34.0,<1.0.0
+pydantic>=2.10.0,<3.0.0
+google-cloud-storage>=2.18.0,<3.0.0
+google-cloud-firestore>=2.19.0,<3.0.0
+python-dotenv>=1.0.0,<2.0.0

@@ -1,0 +1,276 @@
+# Exxora Implementation Plan
+
+> Every subtask = one git commit = one git issue.
+> Commit format: `PHASE-{n}: {subtask description}`
+> Branch format: `phase-{n}/{task-slug}`
+
+---
+
+## Phase 1: Foundation & Core Pipeline
+
+**Goal**: Project scaffolding + Agent 1 (Brand DNA) + Agent 2 (Market Research) running end-to-end.
+
+### Task 1.1: Project Scaffolding
+
+**Scope**: Initialize repository, create directory structure, install dependencies, configure tooling.
+
+- [x] **1.1.1**: Initialize git repo, create `.gitignore`, `CLAUDE.md`, `plan.md` *(commit: e1b3f2d)*
+  - **Pass**: `git log` shows initial commit; `.gitignore` covers Python, Node, env files, IDE files
+  - **Fail**: Missing `.gitignore` entries or files committed that shouldn't be
+
+- [ ] **1.1.2**: Scaffold backend directory structure with empty `__init__.py` files and `requirements.txt` *(scaffolded in e1b3f2d — needs `pip install` verification)*
+  - **Pass**: `backend/exxora_agents/{brand_dna,market_research,campaign_kit,campaign_launch,campaign_monitor,shared}/` all exist with `__init__.py`; `requirements.txt` has all pinned deps; `pip install -r requirements.txt` succeeds
+  - **Fail**: Missing directories, unpinned deps, or install failure
+
+- [ ] **1.1.3**: Scaffold frontend with Next.js 16, Tailwind CSS v4, TypeScript *(scaffolded in e1b3f2d — needs `npm install && npm run build` verification)*
+  - **Pass**: `npm run build` succeeds; `app/page.tsx` renders; Tailwind classes apply; TypeScript strict mode enabled
+  - **Fail**: Build errors, missing tsconfig strict, or Tailwind not working
+
+- [ ] **1.1.4**: Create `docker-compose.yml` and Dockerfiles for backend and frontend *(scaffolded in e1b3f2d — needs `docker-compose build` verification)*
+  - **Pass**: `docker-compose build` succeeds for both services
+  - **Fail**: Build failure in either service
+
+- [ ] **1.1.5**: Create shared Pydantic models for agent data structures (`BrandDNA`, `MarketStrategy`, `CampaignKit`, etc.) *(scaffolded in e1b3f2d — needs import + validation test)*
+  - **Pass**: All models importable; `BrandDNA.model_validate(sample_data)` works; models have proper type annotations
+  - **Fail**: Import errors, missing fields, or validation failures on valid data
+
+### Task 1.2: Brand DNA Agent (Agent 1)
+
+**Scope**: Implement the agent that crawls websites and extracts brand identity.
+
+- [ ] **1.2.1**: Implement `crawl_website` tool using crawl4ai `AsyncWebCrawler` *(code written in e1b3f2d — needs runtime test)*
+  - **Pass**: `crawl_website("https://example.com")` returns `{"status": "success", "markdown": "..."}` with non-empty markdown content
+  - **Fail**: Returns error, empty content, or crashes on common URLs
+
+- [ ] **1.2.2**: Implement `extract_structured_content` tool for parsing raw markdown *(code written in e1b3f2d — needs runtime test)*
+  - **Pass**: Given markdown input, returns dict with `headings`, `paragraphs`, `lists` sections; handles edge cases (empty input, no headings)
+  - **Fail**: Crashes on edge cases or returns empty sections for content-rich markdown
+
+- [ ] **1.2.3**: Define `brand_dna_agent` LlmAgent with model, instruction, tools, and `output_key="brand_dna"` *(code written in e1b3f2d — needs runtime test)*
+  - **Pass**: Agent registered in ADK; instruction references `{input_urls}`; tools list includes both tools; `output_key` is set
+  - **Fail**: Missing output_key, tools not registered, or instruction doesn't reference state
+
+- [ ] **1.2.4**: Write root `SequentialAgent` in `exxora_agents/agent.py` with brand_dna_agent as first sub-agent *(code written in e1b3f2d — needs `adk web` test)*
+  - **Pass**: `adk web` launches and shows the agent; sending a URL triggers crawling and returns brand DNA JSON
+  - **Fail**: ADK fails to load agent, or pipeline doesn't produce output
+
+### Task 1.3: Market Research Agent (Agent 2)
+
+**Scope**: Implement the agent that devises marketing strategy from brand DNA.
+
+- [ ] **1.3.1**: Implement `search_market_trends` and `analyze_competitors` tools *(code written in e1b3f2d — needs runtime test)*
+  - **Pass**: Both tools return well-structured dicts; handle missing/empty inputs gracefully
+  - **Fail**: Crash on empty input or malformed return types
+
+- [ ] **1.3.2**: Define `market_research_agent` LlmAgent with instruction referencing `{brand_dna}` *(code written in e1b3f2d — needs runtime test)*
+  - **Pass**: Agent reads brand DNA from state; produces structured strategy with audience segments, platform recommendations, messaging themes; `output_key="market_strategy"` is set
+  - **Fail**: Agent ignores brand DNA or produces unstructured free text
+
+- [ ] **1.3.3**: Wire both agents into SequentialAgent and test end-to-end *(code written in e1b3f2d — needs `adk web` end-to-end test)*
+  - **Pass**: Input URL → Brand DNA → Market Strategy pipeline completes in `adk web`; both outputs visible in session state
+  - **Fail**: Pipeline stalls, agent errors, or second agent doesn't receive first agent's output
+
+---
+
+## Phase 2: Creative Storyteller Core (HIGHEST PRIORITY)
+
+**Goal**: Agent 3 generating interleaved multimodal content — the hackathon showcase.
+
+### Task 2.1: Image Generation Tools
+
+**Scope**: Implement tools that use Gemini's interleaved text+image output.
+
+- [ ] **2.1.1**: Implement `generate_social_post_with_image` tool using `response_modalities=["TEXT", "IMAGE"]`
+  - **Pass**: Returns dict with `copy` (non-empty string) and `image_artifact` (saved via `tool_context.save_artifact`); image is valid PNG/JPEG
+  - **Fail**: No image generated, artifact not saved, or empty copy text
+
+- [ ] **2.1.2**: Implement `generate_ad_creative` tool for display/banner ad images
+  - **Pass**: Generates image with correct artifact key; returns structured dict with format, headline, body
+  - **Fail**: No image output or missing metadata fields
+
+- [ ] **2.1.3**: Implement `compose_brand_story` tool — the interleaved narrative showpiece
+  - **Pass**: Returns `story_parts` list with alternating `{"type": "text"}` and `{"type": "image"}` entries; at least 3 images interspersed with text; all images saved as artifacts
+  - **Fail**: Only text output, fewer than 2 images, or artifacts not saved
+
+### Task 2.2: Video Generation Tool
+
+**Scope**: Implement Veo-based video ad generation.
+
+- [ ] **2.2.1**: Implement `generate_video_ad` tool using Veo 2
+  - **Pass**: Returns video artifact key; video is playable MP4; handles timeout gracefully (returns partial result or error dict, doesn't crash)
+  - **Fail**: Crash on timeout, invalid video file, or no error handling
+
+### Task 2.3: Campaign Kit Agent
+
+**Scope**: Wire all creative tools into Agent 3.
+
+- [ ] **2.3.1**: Define `campaign_kit_agent` LlmAgent with all creative tools
+  - **Pass**: Agent instruction references `{brand_dna}` and `{market_strategy}`; tools list includes all 4 tools; `output_key="campaign_kit"` set; model is image-generation capable
+  - **Fail**: Missing tool registration, wrong model, or missing state references
+
+- [ ] **2.3.2**: Test full 3-agent pipeline end-to-end (Brand DNA → Research → Campaign Kit)
+  - **Pass**: Pipeline produces brand DNA, strategy, AND campaign kit with at least 3 social posts with images, 1 ad creative, and 1 brand story with interleaved content
+  - **Fail**: Pipeline breaks at agent 3, no images generated, or missing asset types
+
+### Task 2.4: Frontend — Creative Content Viewer
+
+**Scope**: Build React components to display multimodal campaign content.
+
+- [ ] **2.4.1**: Build `interleaved-content.tsx` component for rendering mixed text+image stories
+  - **Pass**: Renders alternating text paragraphs and images in a magazine-style layout; images load from backend API; responsive on mobile and desktop
+  - **Fail**: Images don't load, layout breaks on mobile, or text/image order scrambled
+
+- [ ] **2.4.2**: Build `asset-gallery.tsx` component for viewing all generated creatives
+  - **Pass**: Displays grid of generated images with platform labels; click to enlarge; shows post copy alongside image
+  - **Fail**: Missing images, no labels, or broken grid layout
+
+- [ ] **2.4.3**: Build `video-player.tsx` component for video ad playback
+  - **Pass**: Plays generated MP4 video; shows script/description alongside; handles missing video gracefully (shows placeholder)
+  - **Fail**: Video doesn't play, no fallback for missing video, or no script display
+
+---
+
+## Phase 3: Campaign Launch & Monitor
+
+**Goal**: Complete the 5-agent pipeline with mock launch and simulated monitoring.
+
+### Task 3.1: Campaign Launch Agent (Agent 4)
+
+**Scope**: Mock-aware campaign launching across platforms.
+
+- [ ] **3.1.1**: Implement mock tools for `launch_google_ads`, `launch_meta_ads`, `launch_linkedin_ads`, `launch_x_ads`
+  - **Pass**: Each tool returns `{"status": "success", "platform": "...", "campaign_id": "...", "is_mock": true}`; handles all required parameters; returns error dict (not exception) for invalid input
+  - **Fail**: Tools crash on missing params, return non-dict, or lack campaign_id
+
+- [ ] **3.1.2**: Define `campaign_launch_agent` with all platform tools and `output_key="launch_results"`
+  - **Pass**: Agent reads campaign kit and strategy from state; produces structured launch results for multiple platforms
+  - **Fail**: Agent doesn't reference previous state or produces unstructured output
+
+### Task 3.2: Campaign Monitor Agent (Agent 5)
+
+**Scope**: Simulated performance tracking and insight generation.
+
+- [ ] **3.2.1**: Implement `fetch_campaign_metrics` tool with realistic simulated data
+  - **Pass**: Returns dict with `impressions`, `clicks`, `ctr`, `conversions`, `spend`, `roas` fields; values are realistic (e.g., CTR between 0.5%-5%, ROAS 1x-8x)
+  - **Fail**: Missing KPI fields, unrealistic values (e.g., 100% CTR), or crash
+
+- [ ] **3.2.2**: Implement `generate_performance_report` tool
+  - **Pass**: Returns structured report with KPI summary, insights list, and recommendations list; insights are specific (not generic platitudes)
+  - **Fail**: Empty insights, generic recommendations, or missing KPIs
+
+- [ ] **3.2.3**: Define `campaign_monitor_agent` and complete the 5-agent SequentialAgent pipeline
+  - **Pass**: Full pipeline (5 agents) runs end-to-end in `adk web`; all 5 output keys populated in session state
+  - **Fail**: Pipeline breaks at any agent, or missing output keys
+
+### Task 3.3: Frontend — Campaign Dashboard
+
+**Scope**: Build the launch and monitoring UI.
+
+- [ ] **3.3.1**: Build `pipeline-progress.tsx` — animated stepper showing pipeline stages
+  - **Pass**: Shows 5 stages with current status (pending/running/complete); animates transitions; updates via SSE
+  - **Fail**: Static display, no SSE updates, or incorrect stage mapping
+
+- [ ] **3.3.2**: Build `campaign-dashboard.tsx` with KPI charts
+  - **Pass**: Displays bar/line charts for impressions, clicks, conversions, ROAS; shows insights and recommendations in cards; data sourced from API
+  - **Fail**: No charts rendered, hardcoded data, or missing KPI types
+
+- [ ] **3.3.3**: Build campaign launch page showing platform status cards
+  - **Pass**: Shows card per platform (Google, Meta, LinkedIn, X) with status badge (draft/active/simulated), campaign ID, budget; action button to trigger launch
+  - **Fail**: Missing platforms, no status indication, or broken layout
+
+---
+
+## Phase 4: API Layer & Integration
+
+**Goal**: Connect frontend to backend via REST API with SSE streaming.
+
+### Task 4.1: Backend API Routes
+
+**Scope**: Custom FastAPI endpoints wrapping ADK functionality.
+
+- [ ] **4.1.1**: Implement `POST /api/projects` — create project and trigger pipeline
+  - **Pass**: Accepts `{website_url, product_urls[]}`, creates Firestore document, starts ADK session, returns `{project_id, status}`; validates URL format and product_urls length (max 5)
+  - **Fail**: No validation, no Firestore write, or no ADK session started
+
+- [ ] **4.1.2**: Implement `GET /api/projects/{id}/status` — SSE progress stream
+  - **Pass**: Returns `text/event-stream` with events: `{agent, status, progress, step}`; updates in real-time as pipeline progresses
+  - **Fail**: Not SSE format, no real-time updates, or missing agent stages
+
+- [ ] **4.1.3**: Implement `GET /api/projects/{id}/*` — data retrieval endpoints (brand-dna, strategy, assets, campaigns, performance)
+  - **Pass**: Each endpoint returns correctly typed JSON matching Pydantic models; 404 for non-existent projects
+  - **Fail**: Wrong response shape, no 404 handling, or missing endpoints
+
+- [ ] **4.1.4**: Implement `GET /api/assets/{id}/download` — signed GCS URL for asset download
+  - **Pass**: Returns temporary signed URL that works for 1 hour; handles missing assets with 404
+  - **Fail**: URL expired immediately, unsigned URL, or crash on missing asset
+
+### Task 4.2: Frontend API Integration
+
+**Scope**: Connect all frontend pages to backend API.
+
+- [ ] **4.2.1**: Implement API client library in `lib/api.ts` with typed functions for all endpoints
+  - **Pass**: All API functions return typed responses; error handling wraps fetch failures; SSE client handles reconnection
+  - **Fail**: Untyped responses, no error handling, or SSE doesn't reconnect
+
+- [ ] **4.2.2**: Wire landing page (`app/page.tsx`) — URL input form that creates project and navigates to pipeline view
+  - **Pass**: Form validates URL format; submits to API; redirects to `/projects/{id}` on success; shows error toast on failure
+  - **Fail**: No validation, no redirect, or swallowed errors
+
+- [ ] **4.2.3**: Wire project pages — connect all data display components to API
+  - **Pass**: Brand DNA, strategy, campaign kit, launch, and dashboard pages all load data from API; loading states shown; error states handled
+  - **Fail**: Hardcoded data, no loading states, or unhandled errors
+
+---
+
+## Phase 5: Deployment & Demo
+
+**Goal**: Deploy to Google Cloud, polish for demo.
+
+### Task 5.1: Cloud Deployment
+
+**Scope**: Deploy backend and frontend to Cloud Run.
+
+- [ ] **5.1.1**: Configure GCS bucket for asset storage and set up service account
+  - **Pass**: `gsutil ls gs://exxora-assets` works; service account has Storage Object Admin role; bucket CORS configured for frontend origin
+  - **Fail**: Permission denied, missing CORS, or bucket not created
+
+- [ ] **5.1.2**: Deploy backend to Cloud Run with proper env vars and Secret Manager
+  - **Pass**: `curl https://exxora-backend-{hash}.run.app/list-apps` returns agent list; API key stored in Secret Manager, not in env directly
+  - **Fail**: Deploy failure, exposed secrets, or agent not loading
+
+- [ ] **5.1.3**: Deploy frontend to Cloud Run with backend URL configured
+  - **Pass**: Landing page loads at public URL; can create project and see pipeline progress; all pages functional
+  - **Fail**: 404, CORS errors, or broken API connection
+
+- [ ] **5.1.4**: End-to-end smoke test on deployed environment
+  - **Pass**: Enter a real website URL → see brand DNA → see strategy → see generated campaign kit with images → see mock launch results → see performance dashboard. Total time under 5 minutes.
+  - **Fail**: Pipeline breaks at any stage, images don't load, or timeout
+
+### Task 5.2: Demo Polish
+
+**Scope**: Make the demo impressive.
+
+- [ ] **5.2.1**: Add loading animations, transitions, and polish to frontend
+  - **Pass**: Smooth page transitions; skeleton loaders during data fetch; progress bar during pipeline; responsive on mobile
+  - **Fail**: Jarring transitions, blank loading states, or broken mobile layout
+
+- [ ] **5.2.2**: Pre-seed 2-3 impressive example projects with cached results
+  - **Pass**: Example projects load instantly with beautiful campaign kits; covers diverse industries (e.g., SaaS, e-commerce, local service)
+  - **Fail**: Examples look generic or take full pipeline time to load
+
+- [ ] **5.2.3**: Add download campaign kit feature (ZIP with all assets + instructions)
+  - **Pass**: Download button produces ZIP containing images, video (if available), post copy as text files, and a `campaign-guide.md` with platform-specific launch instructions
+  - **Fail**: Broken ZIP, missing assets, or no instructions
+
+---
+
+## Summary
+
+| Phase | Tasks | Subtasks | Priority |
+|-------|-------|----------|----------|
+| Phase 1: Foundation | 3 | 10 | High |
+| Phase 2: Creative Core | 4 | 9 | **Highest** |
+| Phase 3: Launch & Monitor | 3 | 9 | Medium |
+| Phase 4: API & Integration | 2 | 7 | High |
+| Phase 5: Deploy & Demo | 2 | 7 | High |
+| **Total** | **14** | **42** | |
