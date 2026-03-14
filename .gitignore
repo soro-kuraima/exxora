@@ -39,6 +39,9 @@ Thumbs.db
 # Crawl4ai
 .crawl4ai/
 
+# Project-scoped Google Cloud config
+.gcloud/
+
 # Generated assets (stored in GCS, not git)
 *.mp4
 generated_assets/

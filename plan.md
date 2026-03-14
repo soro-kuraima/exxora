@@ -18,15 +18,15 @@
   - **Pass**: `git log` shows initial commit; `.gitignore` covers Python, Node, env files, IDE files
   - **Fail**: Missing `.gitignore` entries or files committed that shouldn't be
 
-- [ ] **1.1.2**: Scaffold backend directory structure with empty `__init__.py` files and `requirements.txt` *(scaffolded in e1b3f2d — needs `pip install` verification)*
+- [x] **1.1.2**: Scaffold backend directory structure with empty `__init__.py` files and `requirements.txt` *(verified: `pip install -r requirements.txt` succeeds, all 183 packages installed, key imports work)*
   - **Pass**: `backend/exxora_agents/{brand_dna,market_research,campaign_kit,campaign_launch,campaign_monitor,shared}/` all exist with `__init__.py`; `requirements.txt` has all pinned deps; `pip install -r requirements.txt` succeeds
   - **Fail**: Missing directories, unpinned deps, or install failure
 
-- [ ] **1.1.3**: Scaffold frontend with Next.js 16, Tailwind CSS v4, TypeScript *(scaffolded in e1b3f2d — needs `npm install && npm run build` verification)*
+- [x] **1.1.3**: Scaffold frontend with Next.js 16, Tailwind CSS v4, TypeScript *(verified: `npm run build` succeeds, all pages compile, TypeScript strict mode enabled)*
   - **Pass**: `npm run build` succeeds; `app/page.tsx` renders; Tailwind classes apply; TypeScript strict mode enabled
   - **Fail**: Build errors, missing tsconfig strict, or Tailwind not working
 
-- [ ] **1.1.4**: Create `docker-compose.yml` and Dockerfiles for backend and frontend *(scaffolded in e1b3f2d — needs `docker-compose build` verification)*
+- [x] **1.1.4**: Create `docker-compose.yml` and Dockerfiles for backend and frontend *(verified: `docker compose build` succeeds for both services)*
   - **Pass**: `docker-compose build` succeeds for both services
   - **Fail**: Build failure in either service
 
