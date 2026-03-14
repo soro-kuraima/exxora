@@ -18,7 +18,15 @@ from ..shared.config import IMAGE_MODEL, VIDEO_MODEL
 
 logger = logging.getLogger(__name__)
 
-client = genai.Client()
+_client: genai.Client | None = None
+
+
+def _get_client() -> genai.Client:
+    """Return a lazily-initialized Gemini client."""
+    global _client
+    if _client is None:
+        _client = genai.Client()
+    return _client
 
 
 async def generate_social_post_with_image(
@@ -53,7 +61,7 @@ async def generate_social_post_with_image(
         f"The image should be suitable for {platform} and reflect the brand's visual style."
     )
 
-    response = client.models.generate_content(
+    response = _get_client().models.generate_content(
         model=IMAGE_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -118,7 +126,7 @@ async def generate_ad_creative(
         f"Generate a professional, eye-catching ad creative image."
     )
 
-    response = client.models.generate_content(
+    response = _get_client().models.generate_content(
         model=IMAGE_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -178,7 +186,7 @@ async def generate_video_ad(
     )
 
     try:
-        operation = client.models.generate_videos(
+        operation = _get_client().models.generate_videos(
             model=VIDEO_MODEL,
             prompt=prompt,
             config=types.GenerateVideoConfig(
@@ -193,7 +201,7 @@ async def generate_video_ad(
         while not operation.done and elapsed < max_wait:
             time.sleep(10)
             elapsed += 10
-            operation = client.operations.get(operation)
+            operation = _get_client().operations.get(operation)
 
         artifact_key = f"video_{brand_name[:15].replace(' ', '_').lower()}.mp4"
 
@@ -265,7 +273,7 @@ async def compose_brand_story(
         f"magazine spread or a cinematic brand film in still frames."
     )
 
-    response = client.models.generate_content(
+    response = _get_client().models.generate_content(
         model=IMAGE_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(

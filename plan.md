@@ -30,7 +30,7 @@
   - **Pass**: `docker-compose build` succeeds for both services
   - **Fail**: Build failure in either service
 
-- [ ] **1.1.5**: Create shared Pydantic models for agent data structures (`BrandDNA`, `MarketStrategy`, `CampaignKit`, etc.) *(scaffolded in e1b3f2d — needs import + validation test)*
+- [x] **1.1.5**: Create shared Pydantic models for agent data structures (`BrandDNA`, `MarketStrategy`, `CampaignKit`, etc.) *(verified: all 12 models import and validate, docker compose run confirmed)*
   - **Pass**: All models importable; `BrandDNA.model_validate(sample_data)` works; models have proper type annotations
   - **Fail**: Import errors, missing fields, or validation failures on valid data
 

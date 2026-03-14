@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
 class Product(BaseModel):
@@ -56,10 +56,12 @@ class MarketStrategy(BaseModel):
 
 
 class CampaignAsset(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     asset_type: str  # "post", "ad_creative", "video", "brand_story"
     platform: str | None = None
     title: str | None = None
-    copy: str | None = None
+    ad_copy: str | None = Field(default=None, alias="copy", serialization_alias="copy")
     hashtags: list[str] = Field(default_factory=list)
     cta: str | None = None
     artifact_key: str | None = None
