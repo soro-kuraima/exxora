@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import re
+from urllib.parse import urljoin
 
 from crawl4ai import AsyncWebCrawler
 
@@ -10,15 +12,35 @@ from ..shared.config import MAX_CRAWL_CONTENT_LENGTH
 
 logger = logging.getLogger(__name__)
 
+_IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+
+
+def _extract_image_urls(markdown: str, base_url: str, limit: int = 12) -> list[str]:
+    """Extract absolute image URLs from markdown, filtering small icons."""
+    urls: list[str] = []
+    seen: set[str] = set()
+    for _, src in _IMG_RE.findall(markdown):
+        abs_url = urljoin(base_url, src.strip())
+        if abs_url in seen:
+            continue
+        seen.add(abs_url)
+        low = abs_url.lower()
+        if any(skip in low for skip in ["icon", "logo", "favicon", "sprite", ".svg", "pixel", "tracking", "badge"]):
+            continue
+        urls.append(abs_url)
+        if len(urls) >= limit:
+            break
+    return urls
+
 
 async def crawl_website(url: str) -> dict:
-    """Crawl a website URL and return its content as clean markdown.
+    """Crawl a website URL and return its content as clean markdown plus image URLs.
 
     Args:
         url: The full URL to crawl (e.g., https://example.com).
 
     Returns:
-        A dict with status, url, markdown content, title, and description.
+        A dict with status, url, markdown content, title, description, and image_urls.
     """
     try:
         async with AsyncWebCrawler() as crawler:
@@ -33,6 +55,7 @@ async def crawl_website(url: str) -> dict:
 
             metadata = result.metadata or {}
             markdown = result.markdown or ""
+            image_urls = _extract_image_urls(markdown, url)
 
             return {
                 "status": "success",
@@ -40,6 +63,7 @@ async def crawl_website(url: str) -> dict:
                 "markdown": markdown[:MAX_CRAWL_CONTENT_LENGTH],
                 "title": metadata.get("title") or "",
                 "description": metadata.get("description") or "",
+                "image_urls": image_urls,
             }
     except Exception as e:
         logger.exception("Failed to crawl %s", url)

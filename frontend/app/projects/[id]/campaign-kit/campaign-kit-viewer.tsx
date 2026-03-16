@@ -7,11 +7,7 @@ import { AssetGallery } from "@/components/asset-gallery";
 import { InterleavedContent } from "@/components/interleaved-content";
 import { VideoPlayer } from "@/components/video-player";
 
-interface CampaignKitViewerProps {
-  projectId: string;
-}
-
-export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
+export function CampaignKitViewer({ projectId }: { projectId: string }) {
   const [kit, setKit] = useState<CampaignKit | null>(null);
   const [storyParts, setStoryParts] = useState<StoryPart[]>([]);
   const [brandName, setBrandName] = useState<string>("");
@@ -41,23 +37,27 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-48 animate-pulse rounded bg-gray-800" />
+        <div className="h-8 w-48 animate-shimmer rounded" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="aspect-square animate-pulse rounded-lg bg-gray-800"
-            />
+            <div key={n} className="aspect-square animate-shimmer rounded-xl" />
           ))}
         </div>
-        <div className="h-64 animate-pulse rounded-xl bg-gray-800" />
+        <div className="h-64 animate-shimmer rounded-xl" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-6 text-center text-red-400">
+      <div
+        className="rounded-xl p-6 text-center"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--error) 8%, var(--bg-secondary))",
+          border: "1px solid color-mix(in srgb, var(--error) 25%, transparent)",
+          color: "var(--error)",
+        }}
+      >
         {error}
       </div>
     );
@@ -65,7 +65,13 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
 
   if (!kit) {
     return (
-      <div className="rounded-lg border border-gray-800 p-8 text-center text-gray-500">
+      <div
+        className="rounded-xl p-8 text-center"
+        style={{
+          border: "1px solid var(--border-primary)",
+          color: "var(--text-muted)",
+        }}
+      >
         Campaign kit not generated yet. Run the pipeline first.
       </div>
     );
@@ -88,20 +94,12 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Video Ad</h2>
-        <VideoPlayer
-          videoUrl={videoUrl}
-          script={videoScript}
-          brandName={brandName}
-        />
+        <VideoPlayer videoUrl={videoUrl} script={videoScript} brandName={brandName} />
       </section>
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Brand Story</h2>
-        <InterleavedContent
-          parts={storyParts}
-          projectId={projectId}
-          brandName={brandName}
-        />
+        <InterleavedContent parts={storyParts} projectId={projectId} brandName={brandName} />
       </section>
     </div>
   );

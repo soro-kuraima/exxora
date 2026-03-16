@@ -10,7 +10,9 @@ export default async function ProjectPage({
   return (
     <div>
       <h1 className="mb-2 text-3xl font-bold">Campaign Pipeline</h1>
-      <p className="mb-8 text-gray-400">Project: {id}</p>
+      <p className="mb-8 text-sm" style={{ color: "var(--text-muted)" }}>
+        Tracking your AI-powered campaign generation
+      </p>
       <PipelineProgress projectId={id} />
     </div>
   );

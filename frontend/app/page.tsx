@@ -5,9 +5,10 @@ export default function HomePage() {
     <div className="flex min-h-[70vh] flex-col items-center justify-center">
       <div className="mb-12 text-center">
         <h1 className="mb-4 text-5xl font-bold tracking-tight">
-          AI-Powered Performance Marketing
+          AI-Powered{" "}
+          <span style={{ color: "var(--accent-primary)" }}>Performance Marketing</span>
         </h1>
-        <p className="mx-auto max-w-2xl text-lg text-gray-400">
+        <p className="mx-auto max-w-2xl text-lg" style={{ color: "var(--text-secondary)" }}>
           Enter your website URL and let our AI agents analyze your brand,
           research your market, and generate a complete campaign kit — with
           creative assets, ad copy, and video content.

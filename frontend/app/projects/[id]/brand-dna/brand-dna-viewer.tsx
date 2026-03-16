@@ -30,10 +30,10 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 animate-pulse rounded bg-gray-800" />
+        <div className="h-8 w-64 animate-shimmer rounded" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-32 animate-pulse rounded-lg border border-gray-800 bg-gray-900" />
+            <div key={i} className="h-32 animate-shimmer rounded-xl" />
           ))}
         </div>
       </div>
@@ -42,7 +42,14 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center text-red-400">
+      <div
+        className="rounded-xl p-6 text-center"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--error) 8%, var(--bg-secondary))",
+          border: "1px solid color-mix(in srgb, var(--error) 25%, transparent)",
+          color: "var(--error)",
+        }}
+      >
         {error}
       </div>
     );
@@ -53,28 +60,53 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-8">
       {/* Brand header */}
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-6">
+      <div
+        className="rounded-xl p-6"
+        style={{
+          backgroundColor: "var(--bg-secondary)",
+          border: "1px solid var(--border-primary)",
+        }}
+      >
         <h2 className="text-2xl font-bold">{data.brand_name}</h2>
-        {data.tagline && <p className="mt-1 text-lg text-gray-400">{data.tagline}</p>}
+        {data.tagline && (
+          <p className="mt-1 text-lg" style={{ color: "var(--text-secondary)" }}>
+            {data.tagline}
+          </p>
+        )}
         {data.industry && (
-          <span className="mt-3 inline-block rounded-full bg-blue-500/20 px-3 py-1 text-xs font-medium text-blue-400">
+          <span
+            className="mt-3 inline-block rounded-full px-3 py-1 text-xs font-medium"
+            style={{
+              backgroundColor: "var(--accent-glow-strong)",
+              color: "var(--accent-primary)",
+            }}
+          >
             {data.industry}
           </span>
         )}
       </div>
 
+      {/* Product / Site Images */}
+      {(data.image_urls?.length ?? 0) > 0 && (
+        <Section title="From Your Website">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {data.image_urls.slice(0, 8).map((url, i) => (
+              <SiteImage key={i} src={url} index={i} />
+            ))}
+          </div>
+        </Section>
+      )}
+
       {/* Mission & Tone */}
       <div className="grid gap-4 sm:grid-cols-2">
         {data.mission && (
-          <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
-            <h3 className="mb-2 text-sm font-medium text-gray-400">Mission</h3>
-            <p className="text-gray-200">{data.mission}</p>
-          </div>
+          <Card label="Mission">
+            <p style={{ color: "var(--text-secondary)" }}>{data.mission}</p>
+          </Card>
         )}
-        <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
-          <h3 className="mb-2 text-sm font-medium text-gray-400">Tone of Voice</h3>
-          <p className="text-gray-200">{data.tone_of_voice}</p>
-        </div>
+        <Card label="Tone of Voice">
+          <p style={{ color: "var(--text-secondary)" }}>{data.tone_of_voice}</p>
+        </Card>
       </div>
 
       {/* Values */}
@@ -82,7 +114,14 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
         <Section title="Brand Values">
           <div className="flex flex-wrap gap-2">
             {data.values.map((v, i) => (
-              <span key={i} className="rounded-full bg-purple-500/20 px-3 py-1 text-sm text-purple-300">
+              <span
+                key={i}
+                className="rounded-full px-3 py-1 text-sm"
+                style={{
+                  backgroundColor: "var(--accent-glow-strong)",
+                  color: "var(--accent-primary)",
+                }}
+              >
                 {v}
               </span>
             ))}
@@ -95,8 +134,11 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
         <Section title="Unique Selling Propositions">
           <ul className="space-y-2">
             {data.unique_selling_propositions.map((usp, i) => (
-              <li key={i} className="flex items-start gap-2 text-gray-300">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-green-400" />
+              <li key={i} className="flex items-start gap-2" style={{ color: "var(--text-secondary)" }}>
+                <span
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: "var(--accent-primary)" }}
+                />
                 {usp}
               </li>
             ))}
@@ -109,9 +151,16 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
         <Section title="Color Palette">
           <div className="flex flex-wrap gap-3">
             {data.color_palette.map((color, i) => (
-              <div key={i} className="flex items-center gap-2 rounded-lg border border-gray-800 bg-gray-900 px-3 py-2">
+              <div
+                key={i}
+                className="flex items-center gap-2 rounded-lg px-3 py-2"
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  border: "1px solid var(--border-primary)",
+                }}
+              >
                 <div className="h-6 w-6 rounded" style={{ backgroundColor: color }} />
-                <span className="text-sm text-gray-300">{color}</span>
+                <span className="text-sm" style={{ color: "var(--text-secondary)" }}>{color}</span>
               </div>
             ))}
           </div>
@@ -123,23 +172,46 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
         <Section title="Products">
           <div className="grid gap-4 sm:grid-cols-2">
             {data.products.map((product, i) => (
-              <div key={i} className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-                <div className="flex items-start justify-between">
-                  <h4 className="font-medium">{product.name}</h4>
-                  {product.price && (
-                    <span className="text-sm text-green-400">{product.price}</span>
+              <div
+                key={i}
+                className="overflow-hidden rounded-xl"
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  border: "1px solid var(--border-primary)",
+                }}
+              >
+                {product.image_url && (
+                  <ProductImage src={product.image_url} alt={product.name} />
+                )}
+                <div className="p-4">
+                  <div className="flex items-start justify-between">
+                    <h4 className="font-medium">{product.name}</h4>
+                    {product.price && (
+                      <span className="text-sm" style={{ color: "var(--success)" }}>
+                        {product.price}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                    {product.description}
+                  </p>
+                  {(product.features?.length ?? 0) > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {product.features.map((f, j) => (
+                        <span
+                          key={j}
+                          className="rounded px-2 py-0.5 text-xs"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          {f}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-gray-400">{product.description}</p>
-                {(product.features?.length ?? 0) > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {product.features.map((f, j) => (
-                      <span key={j} className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
-                        {f}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
             ))}
           </div>
@@ -151,7 +223,14 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
         <Section title="Target Audience Signals">
           <div className="flex flex-wrap gap-2">
             {data.target_audience_signals.map((signal, i) => (
-              <span key={i} className="rounded-full bg-amber-500/20 px-3 py-1 text-sm text-amber-300">
+              <span
+                key={i}
+                className="rounded-full px-3 py-1 text-sm"
+                style={{
+                  backgroundColor: "color-mix(in srgb, var(--warning) 15%, transparent)",
+                  color: "var(--warning)",
+                }}
+              >
                 {signal}
               </span>
             ))}
@@ -164,7 +243,14 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
         <Section title="Competitors">
           <div className="flex flex-wrap gap-2">
             {data.competitors.map((c, i) => (
-              <span key={i} className="rounded-full border border-gray-700 px-3 py-1 text-sm text-gray-400">
+              <span
+                key={i}
+                className="rounded-full px-3 py-1 text-sm"
+                style={{
+                  border: "1px solid var(--border-secondary)",
+                  color: "var(--text-muted)",
+                }}
+              >
                 {c}
               </span>
             ))}
@@ -177,9 +263,76 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
-      <h3 className="mb-3 text-sm font-medium text-gray-400">{title}</h3>
+    <div
+      className="rounded-xl p-5"
+      style={{
+        backgroundColor: "var(--bg-secondary)",
+        border: "1px solid var(--border-primary)",
+      }}
+    >
+      <h3 className="mb-3 text-sm font-medium" style={{ color: "var(--text-muted)" }}>
+        {title}
+      </h3>
       {children}
+    </div>
+  );
+}
+
+function Card({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div
+      className="rounded-xl p-5"
+      style={{
+        backgroundColor: "var(--bg-secondary)",
+        border: "1px solid var(--border-primary)",
+      }}
+    >
+      <h3 className="mb-2 text-sm font-medium" style={{ color: "var(--text-muted)" }}>
+        {label}
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+function SiteImage({ src, index }: { src: string; index: number }) {
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+
+  if (error) return null;
+
+  return (
+    <div className="relative aspect-square overflow-hidden rounded-xl" style={{ backgroundColor: "var(--bg-tertiary)" }}>
+      {!loaded && <div className="absolute inset-0 animate-shimmer" />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={`Site image ${index + 1}`}
+        className={`h-full w-full object-cover transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
+        onLoad={() => setLoaded(true)}
+        onError={() => setError(true)}
+      />
+    </div>
+  );
+}
+
+function ProductImage({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+
+  if (error) return null;
+
+  return (
+    <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: "var(--bg-elevated)" }}>
+      {!loaded && <div className="absolute inset-0 animate-shimmer" />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        className={`h-full w-full object-cover transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
+        onLoad={() => setLoaded(true)}
+        onError={() => setError(true)}
+      />
     </div>
   );
 }

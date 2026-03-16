@@ -79,7 +79,8 @@ export function UrlInputForm() {
       <div>
         <label
           htmlFor="website-url"
-          className="mb-2 block text-sm font-medium text-gray-300"
+          className="mb-2 block text-sm font-medium"
+          style={{ color: "var(--text-secondary)" }}
         >
           Website URL
         </label>
@@ -89,13 +90,23 @@ export function UrlInputForm() {
           value={websiteUrl}
           onChange={(e) => setWebsiteUrl(e.target.value)}
           placeholder="https://your-website.com"
-          className="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-xl px-4 py-3 transition-all duration-200 focus:outline-none focus:ring-2"
+          style={{
+            backgroundColor: "var(--bg-input)",
+            border: "1px solid var(--border-primary)",
+            color: "var(--text-primary)",
+            // @ts-expect-error CSS custom property
+            "--tw-ring-color": "var(--accent-primary)",
+          }}
           required
         />
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-300">
+        <label
+          className="mb-2 block text-sm font-medium"
+          style={{ color: "var(--text-secondary)" }}
+        >
           Product Pages (optional, up to 5)
         </label>
         <div className="flex gap-2">
@@ -104,13 +115,24 @@ export function UrlInputForm() {
             value={newProductUrl}
             onChange={(e) => setNewProductUrl(e.target.value)}
             placeholder="https://your-website.com/product"
-            className="flex-1 rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="flex-1 rounded-xl px-4 py-2 transition-all duration-200 focus:outline-none focus:ring-2"
+            style={{
+              backgroundColor: "var(--bg-input)",
+              border: "1px solid var(--border-primary)",
+              color: "var(--text-primary)",
+              // @ts-expect-error CSS custom property
+              "--tw-ring-color": "var(--accent-primary)",
+            }}
           />
           <button
             type="button"
             onClick={addProductUrl}
             disabled={productUrls.length >= 5}
-            className="rounded-lg bg-gray-800 px-4 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 disabled:opacity-50"
+            className="rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              color: "var(--text-secondary)",
+            }}
           >
             Add
           </button>
@@ -120,13 +142,17 @@ export function UrlInputForm() {
             {productUrls.map((url, i) => (
               <li
                 key={i}
-                className="flex items-center justify-between rounded-md bg-gray-900 px-3 py-2 text-sm"
+                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm"
+                style={{ backgroundColor: "var(--bg-tertiary)" }}
               >
-                <span className="truncate text-gray-300">{url}</span>
+                <span className="truncate" style={{ color: "var(--text-secondary)" }}>
+                  {url}
+                </span>
                 <button
                   type="button"
                   onClick={() => removeProductUrl(i)}
-                  className="ml-2 text-gray-500 hover:text-red-400"
+                  className="ml-2 transition-colors"
+                  style={{ color: "var(--text-muted)" }}
                 >
                   Remove
                 </button>
@@ -136,12 +162,21 @@ export function UrlInputForm() {
         )}
       </div>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && (
+        <p className="text-sm" style={{ color: "var(--error)" }}>
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-lg bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+        className="w-full rounded-xl px-6 py-3 font-medium transition-all duration-300 disabled:opacity-50"
+        style={{
+          background: "linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))",
+          color: "var(--bg-primary)",
+          boxShadow: "0 4px 20px var(--accent-glow-strong)",
+        }}
       >
         {isSubmitting ? "Starting Analysis..." : "Analyze & Generate Campaign"}
       </button>

@@ -150,6 +150,10 @@ export function buildAssetUrl(projectId: string, artifactKey: string): string {
   return `${API_BASE}/api/assets/${projectId}/${artifactKey}`;
 }
 
+export function buildDownloadKitUrl(projectId: string): string {
+  return `${API_BASE}/api/projects/${projectId}/download-kit`;
+}
+
 // ---------------------------------------------------------------------------
 // Retry pipeline from a specific stage
 // ---------------------------------------------------------------------------

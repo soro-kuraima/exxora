@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { retryFromStage, subscribeToProgress } from "@/lib/api";
+import { usePipelineState } from "@/lib/pipeline-context";
 
 type StageStatus = "pending" | "running" | "complete" | "error";
 
 interface PipelineStage {
   name: string;
   agent: string;
-  stageKey: string;
+  stageKey: "brand_dna" | "market_research" | "campaign_kit" | "campaign_launch" | "campaign_monitor";
   status: StageStatus;
   description: string;
   icon: string;
@@ -17,12 +18,12 @@ interface PipelineStage {
 
 const INITIAL_STAGES: PipelineStage[] = [
   {
-    name: "Brand DNA",
+    name: "Brand Analysis",
     agent: "brand_dna_agent",
     stageKey: "brand_dna",
     status: "pending",
-    description: "Analyzing website content and extracting brand identity",
-    icon: "DNA",
+    description: "Analyzing your website and extracting brand identity",
+    icon: "01",
   },
   {
     name: "Market Research",
@@ -30,15 +31,15 @@ const INITIAL_STAGES: PipelineStage[] = [
     stageKey: "market_research",
     status: "pending",
     description: "Researching audience segments and platform strategy",
-    icon: "MR",
+    icon: "02",
   },
   {
     name: "Campaign Kit",
     agent: "campaign_kit_agent",
     stageKey: "campaign_kit",
     status: "pending",
-    description: "Generating creative assets — posts, images, videos",
-    icon: "CK",
+    description: "Generating creative assets, posts, images, and videos",
+    icon: "03",
   },
   {
     name: "Campaign Launch",
@@ -46,7 +47,7 @@ const INITIAL_STAGES: PipelineStage[] = [
     stageKey: "campaign_launch",
     status: "pending",
     description: "Launching campaigns across advertising platforms",
-    icon: "CL",
+    icon: "04",
   },
   {
     name: "Performance Monitor",
@@ -54,9 +55,27 @@ const INITIAL_STAGES: PipelineStage[] = [
     stageKey: "campaign_monitor",
     status: "pending",
     description: "Tracking KPIs and generating optimization insights",
-    icon: "PM",
+    icon: "05",
   },
 ];
+
+/** Hide internal tool/agent names from users */
+function friendlyStep(step: string): string {
+  return step
+    .replace(/crawl_website/gi, "scanning website")
+    .replace(/extract_structured_content/gi, "extracting content")
+    .replace(/plan_research_queries/gi, "planning research")
+    .replace(/batch_crawl_urls/gi, "gathering data")
+    .replace(/crawl_url/gi, "reading page")
+    .replace(/generate_social_post_with_image/gi, "creating social post")
+    .replace(/generate_ad_creative/gi, "designing ad creative")
+    .replace(/compose_brand_story/gi, "writing brand story")
+    .replace(/generate_video_ad/gi, "producing video ad")
+    .replace(/fetch_campaign_metrics/gi, "collecting metrics")
+    .replace(/generate_performance_report/gi, "building report")
+    .replace(/launch_\w+_ads/gi, "deploying campaign")
+    .replace(/_/g, " ");
+}
 
 export function PipelineProgress({ projectId }: { projectId: string }) {
   const [stages, setStages] = useState<PipelineStage[]>(INITIAL_STAGES);
@@ -64,13 +83,13 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
   const [retrying, setRetrying] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const unsubRef = useRef<(() => void) | null>(null);
+  const { updateStage } = usePipelineState();
 
   const hasRunning = stages.some((s) => s.status === "running");
   const hasError = stages.some((s) => s.status === "error");
 
   const handleSSEEvent = useCallback(
     (event: { agent: string; status: string; progress: number; step?: string }) => {
-      // Map backend stage names to frontend agent names
       const stageNameToAgent: Record<string, string> = {
         brand_dna: "brand_dna_agent",
         market_research: "market_research_agent",
@@ -84,9 +103,14 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
       setStages((prev) =>
         prev.map((stage) => {
           if (stage.agent === agentName) {
+            const newStatus = event.status as StageStatus;
+            // Sync to pipeline context so nav tabs unlock
+            if (newStatus === "complete" || newStatus === "running" || newStatus === "error") {
+              updateStage(stage.stageKey, newStatus);
+            }
             return {
               ...stage,
-              status: event.status as StageStatus,
+              status: newStatus,
               step: event.step,
             };
           }
@@ -94,10 +118,9 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
         }),
       );
     },
-    [],
+    [updateStage],
   );
 
-  // Subscribe to SSE
   const subscribe = useCallback(() => {
     unsubRef.current?.();
     unsubRef.current = subscribeToProgress(projectId, handleSSEEvent);
@@ -108,7 +131,6 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
     return () => unsubRef.current?.();
   }, [subscribe]);
 
-  // Timer
   useEffect(() => {
     if (hasRunning && !timerRef.current) {
       timerRef.current = setInterval(() => {
@@ -127,21 +149,16 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
     async (stageKey: string) => {
       setRetrying(true);
       try {
-        // Reset the errored stage and all stages after it to pending
         setStages((prev) => {
           const idx = prev.findIndex((s) => s.stageKey === stageKey);
           return prev.map((s, i) =>
             i >= idx ? { ...s, status: "pending" as StageStatus, step: undefined } : s,
           );
         });
-
         await retryFromStage(projectId, stageKey);
-
-        // Re-subscribe to SSE for the new run
         setElapsedMs(0);
         subscribe();
       } catch {
-        // Restore error state if retry request failed
         setStages((prev) =>
           prev.map((s) =>
             s.stageKey === stageKey ? { ...s, status: "error" as StageStatus } : s,
@@ -161,34 +178,42 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-6">
       {/* Overall progress bar */}
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <div className="mb-2 flex items-center justify-between text-sm">
-          <span className="text-gray-400">
+      <div
+        className="rounded-xl p-5"
+        style={{
+          backgroundColor: "var(--bg-secondary)",
+          border: "1px solid var(--border-primary)",
+        }}
+      >
+        <div className="mb-3 flex items-center justify-between text-sm">
+          <span style={{ color: "var(--text-secondary)" }}>
             {allComplete
               ? "Pipeline complete"
               : hasError
-                ? "Pipeline failed"
+                ? "Pipeline encountered an error"
                 : hasRunning
                   ? "Pipeline running..."
                   : "Waiting to start"}
           </span>
-          <span className="font-mono text-gray-500">
+          <span className="font-mono" style={{ color: "var(--text-muted)" }}>
             {hasRunning && formatElapsed(elapsedMs)}
             {!hasRunning &&
               completedCount > 0 &&
               `${completedCount}/${stages.length} stages`}
           </span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-gray-800">
+        <div className="h-2 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-tertiary)" }}>
           <div
-            className={`h-full rounded-full transition-all duration-700 ease-out ${
-              allComplete
-                ? "bg-green-500"
+            className="h-full rounded-full transition-all duration-700 ease-out"
+            style={{
+              width: `${progressPct}%`,
+              background: allComplete
+                ? "var(--success)"
                 : hasError
-                  ? "bg-red-500"
-                  : "bg-blue-500"
-            }`}
-            style={{ width: `${progressPct}%` }}
+                  ? "var(--error)"
+                  : "linear-gradient(90deg, var(--accent-primary), var(--accent-secondary))",
+              boxShadow: hasRunning ? "0 0 12px var(--accent-glow-strong)" : "none",
+            }}
           />
         </div>
       </div>
@@ -196,57 +221,85 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
       {/* Stages */}
       <div className="relative space-y-0">
         {stages.map((stage, i) => (
-          <div key={stage.agent}>
+          <div key={stage.agent} className={`animate-stage-enter stage-delay-${i}`}>
             {/* Connector line */}
             {i > 0 && (
-              <div className="flex justify-start pl-[23px]">
+              <div className="flex justify-start pl-[27px]">
                 <div
-                  className={`h-6 w-0.5 transition-colors duration-500 ${
+                  className={`h-8 w-0.5 transition-all duration-700 ${
                     stage.status === "complete" || stage.status === "running"
-                      ? "bg-blue-500"
-                      : "bg-gray-800"
+                      ? "animate-connector-flow"
+                      : ""
                   }`}
+                  style={{
+                    backgroundColor:
+                      stage.status === "complete" || stage.status === "running"
+                        ? undefined
+                        : "var(--border-primary)",
+                  }}
                 />
               </div>
             )}
 
             {/* Stage card */}
             <div
-              className={`rounded-lg border p-4 transition-all duration-500 ${stageCardStyle(stage.status)}`}
+              className="rounded-xl p-5 transition-all duration-500"
+              style={{
+                backgroundColor:
+                  stage.status === "running"
+                    ? "var(--accent-glow)"
+                    : stage.status === "complete"
+                      ? "color-mix(in srgb, var(--success) 8%, var(--bg-secondary))"
+                      : stage.status === "error"
+                        ? "color-mix(in srgb, var(--error) 8%, var(--bg-secondary))"
+                        : "var(--bg-secondary)",
+                border: `1px solid ${
+                  stage.status === "running"
+                    ? "var(--accent-primary)"
+                    : stage.status === "complete"
+                      ? "color-mix(in srgb, var(--success) 30%, transparent)"
+                      : stage.status === "error"
+                        ? "color-mix(in srgb, var(--error) 30%, transparent)"
+                        : "var(--border-primary)"
+                }`,
+                boxShadow:
+                  stage.status === "running"
+                    ? "0 0 24px var(--accent-glow), 0 4px 16px var(--accent-glow)"
+                    : "none",
+              }}
             >
               <div className="flex items-start gap-4">
-                {/* Step indicator */}
-                <StepIndicator
-                  index={i}
-                  status={stage.status}
-                  icon={stage.icon}
-                />
+                <StepIndicator index={i} status={stage.status} icon={stage.icon} />
 
-                {/* Content */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold">{stage.name}</h3>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={stage.status} />
-                    </div>
+                    <StatusBadge status={stage.status} />
                   </div>
-                  <p className="mt-1 text-sm text-gray-400">
+                  <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
                     {stage.description}
                   </p>
                   {stage.status === "running" && stage.step && (
-                    <p className="mt-2 text-xs text-blue-400 animate-pulse">
-                      {stage.step}
+                    <p
+                      className="mt-2 text-xs animate-pulse"
+                      style={{ color: "var(--accent-primary)" }}
+                    >
+                      {friendlyStep(stage.step)}
                     </p>
                   )}
                   {stage.status === "error" && (
                     <div className="mt-3 flex items-center gap-3">
-                      <p className="text-xs text-red-400">
-                        Stage failed — likely due to rate limits
+                      <p className="text-xs" style={{ color: "var(--error)" }}>
+                        Stage failed — check connection and try again
                       </p>
                       <button
                         onClick={() => handleRetry(stage.stageKey)}
                         disabled={retrying}
-                        className="shrink-0 rounded-md bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/30 disabled:opacity-50"
+                        className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50"
+                        style={{
+                          backgroundColor: "color-mix(in srgb, var(--error) 15%, transparent)",
+                          color: "var(--error)",
+                        }}
                       >
                         {retrying ? "Retrying..." : "Retry from here"}
                       </button>
@@ -273,8 +326,14 @@ function StepIndicator({
 }) {
   if (status === "complete") {
     return (
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-500/20 text-green-400 transition-all duration-500">
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+      <span
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl transition-all duration-500"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--success) 15%, transparent)",
+          color: "var(--success)",
+        }}
+      >
+        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
         </svg>
       </span>
@@ -283,10 +342,18 @@ function StepIndicator({
 
   if (status === "running") {
     return (
-      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-        {/* Pulse ring */}
-        <span className="absolute h-12 w-12 animate-ping rounded-full bg-blue-500/20" />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/20 text-xs font-bold text-blue-400">
+      <span className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+        <span
+          className="absolute h-14 w-14 animate-ping rounded-xl opacity-30"
+          style={{ backgroundColor: "var(--accent-primary)" }}
+        />
+        <span
+          className="animate-glow-pulse relative flex h-14 w-14 items-center justify-center rounded-xl text-xs font-bold"
+          style={{
+            backgroundColor: "var(--accent-glow-strong)",
+            color: "var(--accent-primary)",
+          }}
+        >
           {icon}
         </span>
       </span>
@@ -295,8 +362,14 @@ function StepIndicator({
 
   if (status === "error") {
     return (
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-500/20 text-red-400">
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+      <span
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--error) 15%, transparent)",
+          color: "var(--error)",
+        }}
+      >
+        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </span>
@@ -304,41 +377,51 @@ function StepIndicator({
   }
 
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-800 text-sm font-medium text-gray-500 transition-all duration-500">
-      {index + 1}
+    <span
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-sm font-medium transition-all duration-500"
+      style={{
+        backgroundColor: "var(--bg-tertiary)",
+        color: "var(--text-muted)",
+      }}
+    >
+      {icon}
     </span>
   );
 }
 
 function StatusBadge({ status }: { status: StageStatus }) {
-  const config: Record<StageStatus, { bg: string; text: string; label: string }> = {
-    pending: { bg: "bg-gray-800", text: "text-gray-500", label: "Pending" },
-    running: { bg: "bg-blue-500/20", text: "text-blue-400", label: "Running" },
-    complete: { bg: "bg-green-500/20", text: "text-green-400", label: "Complete" },
-    error: { bg: "bg-red-500/20", text: "text-red-400", label: "Error" },
+  const config: Record<StageStatus, { label: string }> = {
+    pending: { label: "Pending" },
+    running: { label: "Running" },
+    complete: { label: "Complete" },
+    error: { label: "Error" },
   };
-  const c = config[status];
+
+  const colorMap: Record<StageStatus, string> = {
+    pending: "var(--text-muted)",
+    running: "var(--accent-primary)",
+    complete: "var(--success)",
+    error: "var(--error)",
+  };
+
+  const bgMap: Record<StageStatus, string> = {
+    pending: "var(--bg-tertiary)",
+    running: "var(--accent-glow-strong)",
+    complete: "color-mix(in srgb, var(--success) 15%, transparent)",
+    error: "color-mix(in srgb, var(--error) 15%, transparent)",
+  };
 
   return (
     <span
-      className={`rounded-full px-3 py-1 text-xs font-medium ${c.bg} ${c.text}`}
+      className="rounded-full px-3 py-1 text-xs font-medium"
+      style={{
+        backgroundColor: bgMap[status],
+        color: colorMap[status],
+      }}
     >
-      {c.label}
+      {config[status].label}
     </span>
   );
-}
-
-function stageCardStyle(status: StageStatus): string {
-  switch (status) {
-    case "running":
-      return "border-blue-500 bg-blue-500/5 shadow-lg shadow-blue-500/10";
-    case "complete":
-      return "border-green-500/40 bg-green-500/5";
-    case "error":
-      return "border-red-500/40 bg-red-500/5";
-    default:
-      return "border-gray-800 bg-gray-900/50";
-  }
 }
 
 function formatElapsed(ms: number): string {

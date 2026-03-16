@@ -13,14 +13,24 @@ export function VideoPlayer({ videoUrl, script, brandName }: VideoPlayerProps) {
 
   if (!videoUrl || error) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900 p-8 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-800">
+      <div
+        className="rounded-xl p-8 text-center"
+        style={{
+          backgroundColor: "var(--bg-secondary)",
+          border: "1px solid var(--border-primary)",
+        }}
+      >
+        <div
+          className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full"
+          style={{ backgroundColor: "var(--bg-tertiary)" }}
+        >
           <svg
-            className="h-6 w-6 text-gray-600"
+            className="h-6 w-6"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
             strokeWidth={1.5}
+            style={{ color: "var(--text-muted)" }}
           >
             <path
               strokeLinecap="round"
@@ -29,17 +39,20 @@ export function VideoPlayer({ videoUrl, script, brandName }: VideoPlayerProps) {
             />
           </svg>
         </div>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           {error
             ? "Failed to load video."
             : "Video ad not available. Generation may still be in progress."}
         </p>
         {script && (
-          <div className="mx-auto mt-4 max-w-md rounded-lg bg-gray-800/50 p-3 text-left">
-            <p className="mb-1 text-xs font-medium text-gray-400">
+          <div
+            className="mx-auto mt-4 max-w-md rounded-lg p-3 text-left"
+            style={{ backgroundColor: "var(--bg-tertiary)" }}
+          >
+            <p className="mb-1 text-xs font-medium" style={{ color: "var(--text-muted)" }}>
               Video Script
             </p>
-            <p className="text-sm text-gray-300">{script}</p>
+            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{script}</p>
           </div>
         )}
       </div>
@@ -47,21 +60,33 @@ export function VideoPlayer({ videoUrl, script, brandName }: VideoPlayerProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-800">
+    <div
+      className="overflow-hidden rounded-xl"
+      style={{ border: "1px solid var(--border-primary)" }}
+    >
       <video
         controls
-        className="aspect-video w-full bg-black"
+        className="aspect-video w-full"
+        style={{ backgroundColor: "#000" }}
         onError={() => setError(true)}
       >
         <source src={videoUrl} type="video/mp4" />
         Your browser does not support video playback.
       </video>
       {script && (
-        <div className="border-t border-gray-800 bg-gray-900 p-4">
-          <h4 className="mb-1 text-sm font-medium text-gray-300">
+        <div
+          className="p-4"
+          style={{
+            backgroundColor: "var(--bg-secondary)",
+            borderTop: "1px solid var(--border-primary)",
+          }}
+        >
+          <h4 className="mb-1 text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
             {brandName} — Video Ad Script
           </h4>
-          <p className="text-sm leading-relaxed text-gray-400">{script}</p>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+            {script}
+          </p>
         </div>
       )}
     </div>

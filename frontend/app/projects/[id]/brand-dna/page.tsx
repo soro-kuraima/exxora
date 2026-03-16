@@ -10,7 +10,7 @@ export default async function BrandDnaPage({
   return (
     <div>
       <h1 className="mb-2 text-3xl font-bold">Brand DNA</h1>
-      <p className="mb-8 text-gray-400">
+      <p className="mb-8 text-sm" style={{ color: "var(--text-muted)" }}>
         Brand identity extracted from your website — values, tone, products, and
         competitive positioning.
       </p>

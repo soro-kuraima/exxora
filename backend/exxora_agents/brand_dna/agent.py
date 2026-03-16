@@ -25,11 +25,12 @@ Then analyze everything and produce a comprehensive Brand DNA profile as a JSON 
 - tone_of_voice: How they communicate (e.g., "professional and authoritative", "friendly and casual", "bold and disruptive")
 - color_palette: Any color references or visual identity signals found
 - typography: Font or style references found
-- products: List of products/services, each with name, description, price (if found), and features
+- products: List of products/services, each with name, description, price (if found), features, and image_url (pick the best product image URL from crawl results)
 - industry: The industry they operate in
 - competitors: Any competitors mentioned or inferred
 - unique_selling_propositions: What makes them different
 - target_audience_signals: Who their content seems to target
+- image_urls: The best product/hero images found on the site (from the image_urls returned by crawl_website). Pick up to 8 high-quality product or lifestyle images.
 
 Be thorough — this Brand DNA drives all downstream marketing decisions. Crawl ALL provided URLs before forming your analysis.
 

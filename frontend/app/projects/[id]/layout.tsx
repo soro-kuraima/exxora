@@ -1,3 +1,4 @@
+import { PipelineProvider } from "@/lib/pipeline-context";
 import { ProjectNav } from "./project-nav";
 
 export default async function ProjectLayout({
@@ -10,9 +11,9 @@ export default async function ProjectLayout({
   const { id } = await params;
 
   return (
-    <div>
+    <PipelineProvider projectId={id}>
       <ProjectNav projectId={id} />
-      {children}
-    </div>
+      <div className="animate-fade-in-up">{children}</div>
+    </PipelineProvider>
   );
 }

@@ -33,14 +33,16 @@ const PLATFORM_LABELS: Record<string, string> = {
   x: "X (Twitter)",
 };
 
-export function CampaignDashboard({
-  data,
-}: {
-  data: PerformanceReport | null;
-}) {
+export function CampaignDashboard({ data }: { data: PerformanceReport | null }) {
   if (!data) {
     return (
-      <div className="rounded-lg border border-gray-800 p-8 text-center text-gray-500">
+      <div
+        className="rounded-xl p-8 text-center"
+        style={{
+          border: "1px solid var(--border-primary)",
+          color: "var(--text-muted)",
+        }}
+      >
         Performance data not available yet.
       </div>
     );
@@ -50,11 +52,20 @@ export function CampaignDashboard({
     <div className="space-y-8">
       {/* Executive Summary */}
       {data.executive_summary && (
-        <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-5">
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-400">
+        <div
+          className="rounded-xl p-5"
+          style={{
+            backgroundColor: "var(--accent-glow)",
+            border: "1px solid var(--border-accent)",
+          }}
+        >
+          <h3
+            className="mb-2 text-sm font-semibold uppercase tracking-wider"
+            style={{ color: "var(--accent-primary)" }}
+          >
             Executive Summary
           </h3>
-          <p className="text-sm leading-relaxed text-gray-300">
+          <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             {data.executive_summary}
           </p>
         </div>
@@ -76,11 +87,7 @@ export function CampaignDashboard({
         <h3 className="mb-4 text-lg font-semibold">Platform Breakdown</h3>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Object.entries(data.campaign_metrics).map(([platform, metrics]) => (
-            <PlatformCard
-              key={platform}
-              platform={platform}
-              metrics={metrics}
-            />
+            <PlatformCard key={platform} platform={platform} metrics={metrics} />
           ))}
         </div>
       </div>
@@ -93,12 +100,22 @@ export function CampaignDashboard({
             {data.insights.map((insight, i) => (
               <div
                 key={i}
-                className="flex items-start gap-3 rounded-lg border border-gray-800 bg-gray-900 px-4 py-3"
+                className="flex items-start gap-3 rounded-xl px-4 py-3"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  border: "1px solid var(--border-primary)",
+                }}
               >
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-yellow-500/20 text-xs text-yellow-400">
+                <span
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs"
+                  style={{
+                    backgroundColor: "color-mix(in srgb, var(--warning) 15%, transparent)",
+                    color: "var(--warning)",
+                  }}
+                >
                   {i + 1}
                 </span>
-                <p className="text-sm leading-relaxed text-gray-300">
+                <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   {insight}
                 </p>
               </div>
@@ -115,12 +132,24 @@ export function CampaignDashboard({
             {data.recommendations.map((rec, i) => (
               <div
                 key={i}
-                className="flex items-start gap-3 rounded-lg border border-blue-500/30 bg-blue-500/5 px-4 py-3"
+                className="flex items-start gap-3 rounded-xl px-4 py-3"
+                style={{
+                  backgroundColor: "var(--accent-glow)",
+                  border: "1px solid var(--border-accent)",
+                }}
               >
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-500/20 text-xs text-blue-400">
+                <span
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs"
+                  style={{
+                    backgroundColor: "var(--accent-glow-strong)",
+                    color: "var(--accent-primary)",
+                  }}
+                >
                   {i + 1}
                 </span>
-                <p className="text-sm leading-relaxed text-gray-300">{rec}</p>
+                <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  {rec}
+                </p>
               </div>
             ))}
           </div>
@@ -136,41 +165,13 @@ function AggregatedKPIs({
   totals: NonNullable<PerformanceReport["aggregated_totals"]>;
 }) {
   const cards = [
-    {
-      label: "Total Impressions",
-      value: totals.total_impressions.toLocaleString(),
-      color: "text-white",
-    },
-    {
-      label: "Total Clicks",
-      value: totals.total_clicks.toLocaleString(),
-      color: "text-white",
-    },
-    {
-      label: "Overall CTR",
-      value: `${totals.overall_ctr.toFixed(2)}%`,
-      color: "text-blue-400",
-    },
-    {
-      label: "Total Conversions",
-      value: totals.total_conversions.toLocaleString(),
-      color: "text-white",
-    },
-    {
-      label: "Total Spend",
-      value: `$${totals.total_spend.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
-      color: "text-yellow-400",
-    },
-    {
-      label: "Total Revenue",
-      value: `$${totals.total_revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
-      color: "text-green-400",
-    },
-    {
-      label: "Overall ROAS",
-      value: `${totals.overall_roas.toFixed(2)}x`,
-      color: "text-green-400",
-    },
+    { label: "Total Impressions", value: totals.total_impressions.toLocaleString() },
+    { label: "Total Clicks", value: totals.total_clicks.toLocaleString() },
+    { label: "Overall CTR", value: `${totals.overall_ctr.toFixed(2)}%`, accent: true },
+    { label: "Total Conversions", value: totals.total_conversions.toLocaleString() },
+    { label: "Total Spend", value: `$${totals.total_spend.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, warn: true },
+    { label: "Total Revenue", value: `$${totals.total_revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, success: true },
+    { label: "Overall ROAS", value: `${totals.overall_roas.toFixed(2)}x`, success: true },
   ];
 
   return (
@@ -178,10 +179,25 @@ function AggregatedKPIs({
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-lg border border-gray-800 bg-gray-900 p-4"
+          className="rounded-xl p-4"
+          style={{
+            backgroundColor: "var(--bg-secondary)",
+            border: "1px solid var(--border-primary)",
+          }}
         >
-          <p className="text-xs text-gray-500">{card.label}</p>
-          <p className={`mt-1 text-xl font-bold ${card.color}`}>
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>{card.label}</p>
+          <p
+            className="mt-1 text-xl font-bold"
+            style={{
+              color: card.accent
+                ? "var(--accent-primary)"
+                : card.success
+                  ? "var(--success)"
+                  : card.warn
+                    ? "var(--warning)"
+                    : "var(--text-primary)",
+            }}
+          >
             {card.value}
           </p>
         </div>
@@ -190,11 +206,7 @@ function AggregatedKPIs({
   );
 }
 
-function PlatformComparison({
-  metrics,
-}: {
-  metrics: Record<string, CampaignMetrics>;
-}) {
+function PlatformComparison({ metrics }: { metrics: Record<string, CampaignMetrics> }) {
   const chartData = useMemo(
     () =>
       Object.entries(metrics).map(([platform, m]) => ({
@@ -210,94 +222,40 @@ function PlatformComparison({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {/* Impressions & Clicks */}
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <h4 className="mb-4 text-sm font-medium text-gray-400">
-          Impressions & Clicks by Platform
-        </h4>
+      <ChartCard title="Impressions & Clicks by Platform">
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={chartData} barGap={4}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-            <XAxis
-              dataKey="platform"
-              tick={{ fill: "#9CA3AF", fontSize: 12 }}
-              axisLine={{ stroke: "#374151" }}
-            />
-            <YAxis
-              tick={{ fill: "#9CA3AF", fontSize: 12 }}
-              axisLine={{ stroke: "#374151" }}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "#111827",
-                border: "1px solid #374151",
-                borderRadius: "8px",
-              }}
-              labelStyle={{ color: "#F9FAFB" }}
-            />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-primary)" />
+            <XAxis dataKey="platform" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+            <YAxis tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+            <Tooltip contentStyle={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-primary)", borderRadius: "12px", color: "var(--text-primary)" }} />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Bar
-              dataKey="Impressions"
-              fill="#3B82F6"
-              radius={[4, 4, 0, 0]}
-            />
-            <Bar dataKey="Clicks" fill="#10B981" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Impressions" fill="#00ffff" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Clicks" fill="#10b981" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </ChartCard>
 
-      {/* ROAS & Spend */}
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <h4 className="mb-4 text-sm font-medium text-gray-400">
-          ROAS & Spend by Platform
-        </h4>
+      <ChartCard title="ROAS & Spend by Platform">
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={chartData} barGap={4}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-            <XAxis
-              dataKey="platform"
-              tick={{ fill: "#9CA3AF", fontSize: 12 }}
-              axisLine={{ stroke: "#374151" }}
-            />
-            <YAxis
-              yAxisId="spend"
-              tick={{ fill: "#9CA3AF", fontSize: 12 }}
-              axisLine={{ stroke: "#374151" }}
-            />
-            <YAxis
-              yAxisId="roas"
-              orientation="right"
-              tick={{ fill: "#9CA3AF", fontSize: 12 }}
-              axisLine={{ stroke: "#374151" }}
-            />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-primary)" />
+            <XAxis dataKey="platform" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+            <YAxis yAxisId="spend" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+            <YAxis yAxisId="roas" orientation="right" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
             <Tooltip
-              contentStyle={{
-                backgroundColor: "#111827",
-                border: "1px solid #374151",
-                borderRadius: "8px",
-              }}
-              labelStyle={{ color: "#F9FAFB" }}
+              contentStyle={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-primary)", borderRadius: "12px", color: "var(--text-primary)" }}
               formatter={(value) => {
                 const num = Number(value);
                 return isNaN(num) ? String(value) : `${num.toFixed(2)}`;
               }}
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Bar
-              yAxisId="spend"
-              dataKey="Spend"
-              fill="#F59E0B"
-              radius={[4, 4, 0, 0]}
-            />
-            <Bar
-              yAxisId="roas"
-              dataKey="ROAS"
-              fill="#22C55E"
-              radius={[4, 4, 0, 0]}
-            />
+            <Bar yAxisId="spend" dataKey="Spend" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+            <Bar yAxisId="roas" dataKey="ROAS" fill="#22c55e" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </ChartCard>
     </div>
   );
 }
@@ -317,92 +275,55 @@ function DailyTrendChart({ breakdown }: { breakdown: DailyBreakdown[] }) {
   );
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-      <h4 className="mb-4 text-sm font-medium text-gray-400">
-        Daily Performance Trend
-      </h4>
+    <ChartCard title="Daily Performance Trend">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-          <XAxis
-            dataKey="date"
-            tick={{ fill: "#9CA3AF", fontSize: 12 }}
-            axisLine={{ stroke: "#374151" }}
-          />
-          <YAxis
-            yAxisId="volume"
-            tick={{ fill: "#9CA3AF", fontSize: 12 }}
-            axisLine={{ stroke: "#374151" }}
-          />
-          <YAxis
-            yAxisId="money"
-            orientation="right"
-            tick={{ fill: "#9CA3AF", fontSize: 12 }}
-            axisLine={{ stroke: "#374151" }}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: "#111827",
-              border: "1px solid #374151",
-              borderRadius: "8px",
-            }}
-            labelStyle={{ color: "#F9FAFB" }}
-          />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-primary)" />
+          <XAxis dataKey="date" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+          <YAxis yAxisId="volume" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+          <YAxis yAxisId="money" orientation="right" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--border-primary)" }} />
+          <Tooltip contentStyle={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-primary)", borderRadius: "12px", color: "var(--text-primary)" }} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Line
-            yAxisId="volume"
-            type="monotone"
-            dataKey="Impressions"
-            stroke="#3B82F6"
-            strokeWidth={2}
-            dot={false}
-          />
-          <Line
-            yAxisId="volume"
-            type="monotone"
-            dataKey="Clicks"
-            stroke="#10B981"
-            strokeWidth={2}
-            dot={false}
-          />
-          <Line
-            yAxisId="money"
-            type="monotone"
-            dataKey="Revenue"
-            stroke="#22C55E"
-            strokeWidth={2}
-            dot={false}
-            strokeDasharray="5 5"
-          />
-          <Line
-            yAxisId="money"
-            type="monotone"
-            dataKey="Spend"
-            stroke="#F59E0B"
-            strokeWidth={2}
-            dot={false}
-            strokeDasharray="5 5"
-          />
+          <Line yAxisId="volume" type="monotone" dataKey="Impressions" stroke="#00ffff" strokeWidth={2} dot={false} />
+          <Line yAxisId="volume" type="monotone" dataKey="Clicks" stroke="#10b981" strokeWidth={2} dot={false} />
+          <Line yAxisId="money" type="monotone" dataKey="Revenue" stroke="#22c55e" strokeWidth={2} dot={false} strokeDasharray="5 5" />
+          <Line yAxisId="money" type="monotone" dataKey="Spend" stroke="#f59e0b" strokeWidth={2} dot={false} strokeDasharray="5 5" />
         </LineChart>
       </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div
+      className="rounded-xl p-4"
+      style={{
+        backgroundColor: "var(--bg-secondary)",
+        border: "1px solid var(--border-primary)",
+      }}
+    >
+      <h4 className="mb-4 text-sm font-medium" style={{ color: "var(--text-muted)" }}>
+        {title}
+      </h4>
+      {children}
     </div>
   );
 }
 
-function PlatformCard({
-  platform,
-  metrics,
-}: {
-  platform: string;
-  metrics: CampaignMetrics;
-}) {
+function PlatformCard({ platform, metrics }: { platform: string; metrics: CampaignMetrics }) {
   const color = PLATFORM_COLORS[platform] ?? "#6B7280";
   const label = PLATFORM_LABELS[platform] ?? platform;
 
   return (
     <div
-      className="rounded-lg border border-gray-800 bg-gray-900 p-4"
-      style={{ borderTopColor: color, borderTopWidth: 3 }}
+      className="rounded-xl p-4"
+      style={{
+        backgroundColor: "var(--bg-secondary)",
+        border: "1px solid var(--border-primary)",
+        borderTopColor: color,
+        borderTopWidth: 3,
+      }}
     >
       <h4 className="mb-3 text-sm font-semibold" style={{ color }}>
         {label}
@@ -413,43 +334,22 @@ function PlatformCard({
         <MetricRow label="CTR" value={`${metrics.ctr.toFixed(2)}%`} />
         <MetricRow label="Conversions" value={metrics.conversions.toString()} />
         <MetricRow label="CPC" value={`$${metrics.cpc.toFixed(2)}`} />
-        <MetricRow
-          label="Spend"
-          value={`$${metrics.spend.toFixed(2)}`}
-          className="text-yellow-400"
-        />
-        <MetricRow
-          label="Revenue"
-          value={`$${metrics.revenue.toFixed(2)}`}
-          className="text-green-400"
-        />
-        <MetricRow
-          label="ROAS"
-          value={`${metrics.roas.toFixed(2)}x`}
-          className="font-semibold text-green-400"
-        />
-        <MetricRow
-          label="Engagement"
-          value={`${metrics.engagement_rate.toFixed(2)}%`}
-        />
+        <MetricRow label="Spend" value={`$${metrics.spend.toFixed(2)}`} color="var(--warning)" />
+        <MetricRow label="Revenue" value={`$${metrics.revenue.toFixed(2)}`} color="var(--success)" />
+        <MetricRow label="ROAS" value={`${metrics.roas.toFixed(2)}x`} color="var(--success)" bold />
+        <MetricRow label="Engagement" value={`${metrics.engagement_rate.toFixed(2)}%`} />
       </div>
     </div>
   );
 }
 
-function MetricRow({
-  label,
-  value,
-  className,
-}: {
-  label: string;
-  value: string;
-  className?: string;
-}) {
+function MetricRow({ label, value, color, bold }: { label: string; value: string; color?: string; bold?: boolean }) {
   return (
     <div className="flex justify-between">
-      <span className="text-gray-500">{label}</span>
-      <span className={className ?? ""}>{value}</span>
+      <span style={{ color: "var(--text-muted)" }}>{label}</span>
+      <span style={{ color: color ?? "var(--text-secondary)", fontWeight: bold ? 600 : undefined }}>
+        {value}
+      </span>
     </div>
   );
 }

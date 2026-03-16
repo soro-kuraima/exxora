@@ -30,10 +30,10 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 animate-pulse rounded bg-gray-800" />
+        <div className="h-8 w-64 animate-shimmer rounded" />
         <div className="grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-48 animate-pulse rounded-lg border border-gray-800 bg-gray-900" />
+            <div key={i} className="h-48 animate-shimmer rounded-xl" />
           ))}
         </div>
       </div>
@@ -42,7 +42,14 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center text-red-400">
+      <div
+        className="rounded-xl p-6 text-center"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--error) 8%, var(--bg-secondary))",
+          border: "1px solid color-mix(in srgb, var(--error) 25%, transparent)",
+          color: "var(--error)",
+        }}
+      >
         {error}
       </div>
     );
@@ -58,19 +65,41 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
           <h2 className="mb-4 text-xl font-semibold">Audience Segments</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {data.audience_segments.map((seg, i) => (
-              <div key={i} className="rounded-lg border border-gray-800 bg-gray-900 p-5">
-                <h3 className="text-lg font-medium text-blue-400">{seg.persona_name}</h3>
-                <p className="mt-1 text-sm text-gray-400">{seg.demographics}</p>
+              <div
+                key={i}
+                className="rounded-xl p-5"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  border: "1px solid var(--border-primary)",
+                }}
+              >
+                <h3 className="text-lg font-medium" style={{ color: "var(--accent-primary)" }}>
+                  {seg.persona_name}
+                </h3>
+                <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                  {seg.demographics}
+                </p>
                 {seg.psychographics && (
-                  <p className="mt-2 text-sm text-gray-300">{seg.psychographics}</p>
+                  <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+                    {seg.psychographics}
+                  </p>
                 )}
                 {(seg.pain_points?.length ?? 0) > 0 && (
                   <div className="mt-3">
-                    <span className="text-xs font-medium text-gray-500">Pain Points</span>
+                    <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                      Pain Points
+                    </span>
                     <ul className="mt-1 space-y-1">
                       {seg.pain_points.map((pp, j) => (
-                        <li key={j} className="flex items-start gap-2 text-sm text-gray-300">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
+                        <li
+                          key={j}
+                          className="flex items-start gap-2 text-sm"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          <span
+                            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: "var(--error)" }}
+                          />
                           {pp}
                         </li>
                       ))}
@@ -80,7 +109,14 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
                 {(seg.preferred_platforms?.length ?? 0) > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1">
                     {seg.preferred_platforms.map((p, j) => (
-                      <span key={j} className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
+                      <span
+                        key={j}
+                        className="rounded px-2 py-0.5 text-xs"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          color: "var(--text-muted)",
+                        }}
+                      >
                         {p}
                       </span>
                     ))}
@@ -98,19 +134,37 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
           <h2 className="mb-4 text-xl font-semibold">Platform Recommendations</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.platform_recommendations.map((rec, i) => (
-              <div key={i} className="rounded-lg border border-gray-800 bg-gray-900 p-5">
-                <h3 className="font-medium text-green-400">{rec.platform}</h3>
-                <p className="mt-2 text-sm text-gray-300">{rec.rationale}</p>
+              <div
+                key={i}
+                className="rounded-xl p-5"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  border: "1px solid var(--border-primary)",
+                }}
+              >
+                <h3 className="font-medium" style={{ color: "var(--success)" }}>
+                  {rec.platform}
+                </h3>
+                <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+                  {rec.rationale}
+                </p>
                 {(rec.content_types?.length ?? 0) > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1">
                     {rec.content_types.map((ct, j) => (
-                      <span key={j} className="rounded bg-green-500/20 px-2 py-0.5 text-xs text-green-300">
+                      <span
+                        key={j}
+                        className="rounded px-2 py-0.5 text-xs"
+                        style={{
+                          backgroundColor: "color-mix(in srgb, var(--success) 15%, transparent)",
+                          color: "var(--success)",
+                        }}
+                      >
                         {ct}
                       </span>
                     ))}
                   </div>
                 )}
-                <div className="mt-3 space-y-1 text-xs text-gray-500">
+                <div className="mt-3 space-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
                   {rec.posting_frequency && <p>Frequency: {rec.posting_frequency}</p>}
                   {rec.optimal_timing && <p>Timing: {rec.optimal_timing}</p>}
                 </div>
@@ -124,10 +178,23 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       {(data.messaging_themes?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Messaging Themes</h2>
-          <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
+          <div
+            className="rounded-xl p-5"
+            style={{
+              backgroundColor: "var(--bg-secondary)",
+              border: "1px solid var(--border-primary)",
+            }}
+          >
             <div className="flex flex-wrap gap-2">
               {data.messaging_themes.map((theme, i) => (
-                <span key={i} className="rounded-full bg-purple-500/20 px-3 py-1 text-sm text-purple-300">
+                <span
+                  key={i}
+                  className="rounded-full px-3 py-1 text-sm"
+                  style={{
+                    backgroundColor: "var(--accent-glow-strong)",
+                    color: "var(--accent-primary)",
+                  }}
+                >
                   {theme}
                 </span>
               ))}
@@ -140,18 +207,30 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       {(Object.keys(data.budget_allocation ?? {}).length) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Budget Allocation</h2>
-          <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
+          <div
+            className="rounded-xl p-5"
+            style={{
+              backgroundColor: "var(--bg-secondary)",
+              border: "1px solid var(--border-primary)",
+            }}
+          >
             <div className="space-y-3">
               {Object.entries(data.budget_allocation).map(([platform, pct]) => (
                 <div key={platform}>
                   <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="text-gray-300">{platform}</span>
-                    <span className="font-medium text-gray-200">{pct}%</span>
+                    <span style={{ color: "var(--text-secondary)" }}>{platform}</span>
+                    <span className="font-medium">{pct}%</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-gray-800">
+                  <div
+                    className="h-2 overflow-hidden rounded-full"
+                    style={{ backgroundColor: "var(--bg-tertiary)" }}
+                  >
                     <div
-                      className="h-full rounded-full bg-blue-500 transition-all duration-500"
-                      style={{ width: `${pct}%` }}
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${pct}%`,
+                        background: "linear-gradient(90deg, var(--accent-primary), var(--accent-secondary))",
+                      }}
                     />
                   </div>
                 </div>
@@ -165,10 +244,23 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       {(data.content_formats?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Content Formats</h2>
-          <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
+          <div
+            className="rounded-xl p-5"
+            style={{
+              backgroundColor: "var(--bg-secondary)",
+              border: "1px solid var(--border-primary)",
+            }}
+          >
             <div className="flex flex-wrap gap-2">
               {data.content_formats.map((fmt, i) => (
-                <span key={i} className="rounded-full border border-gray-700 px-3 py-1 text-sm text-gray-400">
+                <span
+                  key={i}
+                  className="rounded-full px-3 py-1 text-sm"
+                  style={{
+                    border: "1px solid var(--border-secondary)",
+                    color: "var(--text-muted)",
+                  }}
+                >
                   {fmt}
                 </span>
               ))}
@@ -183,12 +275,21 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
           <h2 className="mb-4 text-xl font-semibold">Campaign Timeline</h2>
           <div className="space-y-3">
             {data.campaign_timeline.map((phase, i) => (
-              <div key={i} className="rounded-lg border border-gray-800 bg-gray-900 p-4">
+              <div
+                key={i}
+                className="rounded-xl p-4"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  border: "1px solid var(--border-primary)",
+                }}
+              >
                 <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                   {Object.entries(phase).map(([key, value]) => (
                     <div key={key}>
-                      <span className="text-xs text-gray-500">{key}</span>
-                      <p className="text-gray-300">{value}</p>
+                      <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        {key}
+                      </span>
+                      <p style={{ color: "var(--text-secondary)" }}>{value}</p>
                     </div>
                   ))}
                 </div>

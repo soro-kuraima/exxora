@@ -31,13 +31,10 @@ export function LaunchViewer({ projectId }: { projectId: string }) {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-16 animate-pulse rounded-lg border border-gray-800 bg-gray-900" />
+        <div className="h-16 animate-shimmer rounded-xl" />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-64 animate-pulse rounded-lg border border-gray-800 bg-gray-900"
-            />
+            <div key={i} className="h-64 animate-shimmer rounded-xl" />
           ))}
         </div>
       </div>
@@ -46,7 +43,14 @@ export function LaunchViewer({ projectId }: { projectId: string }) {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center text-red-400">
+      <div
+        className="rounded-xl p-6 text-center"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--error) 8%, var(--bg-secondary))",
+          border: "1px solid color-mix(in srgb, var(--error) 25%, transparent)",
+          color: "var(--error)",
+        }}
+      >
         {error}
       </div>
     );

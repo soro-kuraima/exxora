@@ -7,6 +7,7 @@ export interface Product {
   description: string;
   price: string | null;
   features: string[];
+  image_url: string | null;
 }
 
 export interface BrandDNA {
@@ -21,6 +22,7 @@ export interface BrandDNA {
   competitors: string[];
   unique_selling_propositions: string[];
   target_audience_signals: string[];
+  image_urls: string[];
 }
 
 export interface AudienceSegment {

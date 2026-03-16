@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
 import uuid
+import zipfile
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from exxora_agents.shared.config import GCS_BUCKET
 from exxora_agents.shared.storage import get_signed_url
@@ -194,10 +196,62 @@ async def get_strategy(project_id: str) -> dict:
 @router.get("/projects/{project_id}/assets")
 async def get_assets(project_id: str) -> dict:
     """Get the Campaign Kit (creative assets) for a project."""
-    result = await _get_stage_output(project_id, "campaign_kit")
-    raw = result.get("campaign_kit", {})
-    result["campaign_kit"] = _normalize_campaign_kit(raw)
-    return result
+    doc = await firestore.get_project(project_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    raw_ck = doc.get("campaign_kit")
+    if raw_ck is None:
+        raise HTTPException(
+            status_code=404,
+            detail="campaign_kit not yet available for project " + project_id,
+        )
+    if isinstance(raw_ck, str):
+        raw_ck = _extract_json(raw_ck)
+
+    kit = _normalize_campaign_kit(raw_ck)
+
+    # Extract story_parts from the brand_story artifact references
+    story_parts: list[dict] = []
+    bs = kit.get("brand_story")
+    if isinstance(bs, dict):
+        # Extract story image refs from the raw data (before normalization collapsed them)
+        if isinstance(raw_ck, dict):
+            raw_items = raw_ck
+            for k in ("campaign_kit_summary", "campaign_kit", "assets"):
+                if k in raw_ck:
+                    raw_items = raw_ck[k]
+                    break
+            if isinstance(raw_items, list):
+                for item in raw_items:
+                    if isinstance(item, dict) and "story" in (item.get("asset_type") or "").lower():
+                        raw_refs = item.get("artifact_reference") or item.get("artifact_key")
+                        if isinstance(raw_refs, list):
+                            for ref in raw_refs:
+                                story_parts.append({"type": "image", "artifact": ref})
+                        elif isinstance(raw_refs, str):
+                            story_parts.append({"type": "image", "artifact": raw_refs})
+                        # Add description as text part before images
+                        desc = item.get("description") or item.get("copy")
+                        if desc and story_parts:
+                            story_parts.insert(0, {"type": "text", "content": desc})
+                        break
+
+    # Extract brand_name from brand_dna
+    brand_name = ""
+    raw_bd = doc.get("brand_dna")
+    if raw_bd is not None:
+        if isinstance(raw_bd, str):
+            raw_bd = _extract_json(raw_bd)
+        if isinstance(raw_bd, dict):
+            brand_name = raw_bd.get("brand_name", "")
+
+    return {
+        "project_id": project_id,
+        "campaign_kit": kit,
+        "story_parts": story_parts,
+        "brand_name": brand_name,
+    }
 
 
 @router.get("/projects/{project_id}/campaigns")
@@ -246,10 +300,13 @@ def _normalize_campaign_kit(raw: Any) -> dict:
     if isinstance(raw, dict) and "posts" in raw:
         return raw
 
-    # Unwrap nested campaign_kit key
+    # Unwrap nested campaign_kit / campaign_kit_summary key
     items = raw
-    if isinstance(raw, dict) and "campaign_kit" in raw:
-        items = raw["campaign_kit"]
+    if isinstance(raw, dict):
+        for candidate_key in ("campaign_kit", "campaign_kit_summary", "assets"):
+            if candidate_key in raw:
+                items = raw[candidate_key]
+                break
 
     if not isinstance(items, list):
         # Can't normalize — return a safe empty structure
@@ -280,7 +337,9 @@ def _normalize_campaign_kit(raw: Any) -> dict:
             "hashtags": item.get("hashtags", []),
             "cta": item.get("cta"),
             "artifact_key": item.get("artifact_key")
-            or item.get("artifact_reference"),
+            or item.get("artifact_reference")
+            or item.get("image_artifact")
+            or item.get("video_artifact"),
             "metadata": {},
         }
 
@@ -343,6 +402,175 @@ def _extract_json(text: str) -> object:
 
 
 # ---------------------------------------------------------------------------
+# 5.2.2  GET /projects/{id}/download-kit — ZIP of campaign kit assets
+# ---------------------------------------------------------------------------
+
+@router.get("/projects/{project_id}/download-kit")
+async def download_campaign_kit(project_id: str) -> Response:
+    """Download the full campaign kit as a ZIP file.
+
+    Includes images, video (if available), post copy as text files, and a
+    campaign-guide.md with platform-specific launch instructions.
+    """
+    from google.cloud import storage as gcs_storage
+
+    doc = await firestore.get_project(project_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    raw_kit = doc.get("campaign_kit")
+    if raw_kit is None:
+        raise HTTPException(status_code=404, detail="Campaign kit not available yet")
+
+    if isinstance(raw_kit, str):
+        raw_kit = _extract_json(raw_kit)
+    kit = _normalize_campaign_kit(raw_kit)
+
+    brand_dna = doc.get("brand_dna", {})
+    if isinstance(brand_dna, str):
+        brand_dna = _extract_json(brand_dna)
+    brand_name = brand_dna.get("brand_name", "Campaign") if isinstance(brand_dna, dict) else "Campaign"
+
+    buf = io.BytesIO()
+    client = gcs_storage.Client()
+    bucket = client.bucket(GCS_BUCKET)
+
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        idx = 1
+
+        # Social Posts
+        for post in kit.get("posts", []):
+            platform = post.get("platform", "social")
+            title = post.get("title", f"post-{idx}")
+            copy_text = post.get("copy") or ""
+
+            txt = f"# {title}\n\nPlatform: {platform}\n\n{copy_text}"
+            hashtags = post.get("hashtags", [])
+            if hashtags:
+                txt += "\n\nHashtags: " + " ".join(
+                    t if t.startswith("#") else f"#{t}" for t in hashtags
+                )
+            cta = post.get("cta")
+            if cta:
+                txt += f"\n\nCTA: {cta}"
+            zf.writestr(f"posts/{idx:02d}-{_safe_name(platform)}-post.txt", txt)
+
+            artifact_key = post.get("artifact_key")
+            if artifact_key:
+                _add_asset_to_zip(zf, bucket, project_id, artifact_key, f"posts/{idx:02d}-{_safe_name(platform)}-image.png")
+            idx += 1
+
+        # Ad Creatives
+        idx = 1
+        for ad in kit.get("ad_creatives", []):
+            platform = ad.get("platform", "display")
+            txt = f"# {ad.get('title', f'Ad Creative {idx}')}\n\nPlatform: {platform}\n\n{ad.get('copy', '')}"
+            zf.writestr(f"ad-creatives/{idx:02d}-{_safe_name(platform)}-ad.txt", txt)
+
+            artifact_key = ad.get("artifact_key")
+            if artifact_key:
+                _add_asset_to_zip(zf, bucket, project_id, artifact_key, f"ad-creatives/{idx:02d}-{_safe_name(platform)}-image.png")
+            idx += 1
+
+        # Video Ads
+        for i, video in enumerate(kit.get("video_ads", []), 1):
+            script = video.get("copy", "")
+            if script:
+                zf.writestr(f"video/{i:02d}-script.txt", script)
+            artifact_key = video.get("artifact_key")
+            if artifact_key:
+                _add_asset_to_zip(zf, bucket, project_id, artifact_key, f"video/{i:02d}-video.mp4")
+
+        # Campaign Guide
+        guide = _build_campaign_guide(brand_name, kit)
+        zf.writestr("campaign-guide.md", guide)
+
+    buf.seek(0)
+    filename = f"{_safe_name(brand_name)}-campaign-kit.zip"
+
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _add_asset_to_zip(
+    zf: zipfile.ZipFile,
+    bucket: "gcs_storage.Bucket",  # type: ignore[name-defined]
+    project_id: str,
+    artifact_key: str,
+    archive_path: str,
+) -> None:
+    """Download a GCS blob and add it to the ZIP. Silently skips missing assets."""
+    blob_name = f"projects/{project_id}/{artifact_key}"
+    try:
+        blob = bucket.blob(blob_name)
+        data = blob.download_as_bytes()
+        zf.writestr(archive_path, data)
+    except Exception as exc:
+        logger.debug("Skipping asset %s: %s", blob_name, exc)
+
+
+def _safe_name(name: str) -> str:
+    """Convert a string to a safe filename fragment."""
+    return "".join(c if c.isalnum() or c in "-_" else "-" for c in name.lower()).strip("-")[:40]
+
+
+def _build_campaign_guide(brand_name: str, kit: dict) -> str:
+    """Generate a markdown campaign guide for the ZIP."""
+    lines = [
+        f"# {brand_name} — Campaign Kit Guide\n",
+        "This ZIP contains all generated campaign assets.\n",
+        "## Contents\n",
+    ]
+
+    posts = kit.get("posts", [])
+    ads = kit.get("ad_creatives", [])
+    videos = kit.get("video_ads", [])
+
+    if posts:
+        lines.append(f"- **{len(posts)} Social Posts** — Ready-to-publish content with images\n")
+    if ads:
+        lines.append(f"- **{len(ads)} Ad Creatives** — Display/banner ads\n")
+    if videos:
+        lines.append(f"- **{len(videos)} Video Ad(s)** — Video content with scripts\n")
+
+    lines.append("\n## Platform Launch Instructions\n")
+
+    lines.append("### Meta (Facebook / Instagram)\n")
+    lines.append("1. Go to [Meta Ads Manager](https://www.facebook.com/adsmanager)\n")
+    lines.append("2. Create a new campaign with your objective (Awareness, Traffic, Conversions)\n")
+    lines.append("3. Upload the images from the `posts/` folder\n")
+    lines.append("4. Copy the post text from the corresponding `.txt` file\n")
+    lines.append("5. Set your targeting, budget, and schedule\n\n")
+
+    lines.append("### Google Ads\n")
+    lines.append("1. Go to [Google Ads](https://ads.google.com)\n")
+    lines.append("2. Create a Display or Performance Max campaign\n")
+    lines.append("3. Upload ad creatives from the `ad-creatives/` folder\n")
+    lines.append("4. Use the headlines and descriptions from the `.txt` files\n")
+    lines.append("5. Configure targeting and bidding strategy\n\n")
+
+    lines.append("### LinkedIn\n")
+    lines.append("1. Go to [LinkedIn Campaign Manager](https://www.linkedin.com/campaignmanager)\n")
+    lines.append("2. Create a Sponsored Content campaign\n")
+    lines.append("3. Use the professional-focused posts from the `posts/` folder\n")
+    lines.append("4. Set company page as the identity and configure targeting\n\n")
+
+    lines.append("### X (Twitter)\n")
+    lines.append("1. Go to [X Ads](https://ads.twitter.com)\n")
+    lines.append("2. Create a new campaign\n")
+    lines.append("3. Upload images and use the concise post copy\n")
+    lines.append("4. Add relevant hashtags from the `.txt` files\n\n")
+
+    lines.append("---\n")
+    lines.append(f"*Generated by Exxora AI Performance Marketing for {brand_name}*\n")
+
+    return "".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # 4.1.4  GET /assets/{artifact_key}/download — signed GCS URL
 # ---------------------------------------------------------------------------
 
@@ -350,7 +578,6 @@ def _extract_json(text: str) -> object:
 async def serve_asset(project_id: str, filename: str):
     """Serve an asset directly from GCS."""
     from google.cloud import storage as gcs_storage
-    from fastapi.responses import Response
 
     blob_name = f"projects/{project_id}/{filename}"
     try:

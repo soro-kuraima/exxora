@@ -24,7 +24,10 @@ function StoryImage({
 
   if (error) {
     return (
-      <div className="flex aspect-[16/10] items-center justify-center rounded-xl bg-gray-900 text-gray-600">
+      <div
+        className="flex aspect-[16/10] items-center justify-center rounded-xl"
+        style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text-muted)" }}
+      >
         Failed to load image
       </div>
     );
@@ -33,7 +36,7 @@ function StoryImage({
   return (
     <figure className="overflow-hidden rounded-xl">
       {!loaded && (
-        <div className="aspect-[16/10] animate-pulse rounded-xl bg-gray-800" />
+        <div className="aspect-[16/10] animate-shimmer rounded-xl" />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -54,7 +57,13 @@ export function InterleavedContent({
 }: InterleavedContentProps) {
   if (parts.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-800 p-8 text-center text-gray-500">
+      <div
+        className="rounded-xl p-8 text-center"
+        style={{
+          border: "1px solid var(--border-primary)",
+          color: "var(--text-muted)",
+        }}
+      >
         No brand story content available yet.
       </div>
     );
@@ -65,7 +74,7 @@ export function InterleavedContent({
   return (
     <article className="mx-auto max-w-3xl">
       {brandName && (
-        <header className="mb-10 border-b border-gray-800 pb-6">
+        <header className="mb-10 pb-6" style={{ borderBottom: "1px solid var(--border-primary)" }}>
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             {brandName} — Brand Story
           </h2>
@@ -81,7 +90,8 @@ export function InterleavedContent({
             return (
               <p
                 key={i}
-                className={`text-lg leading-relaxed text-gray-300 ${showDropCap ? "first-letter:float-left first-letter:mr-3 first-letter:text-5xl first-letter:font-bold first-letter:leading-none first-letter:text-white" : ""}`}
+                className={`text-lg leading-relaxed ${showDropCap ? "first-letter:float-left first-letter:mr-3 first-letter:text-5xl first-letter:font-bold first-letter:leading-none" : ""}`}
+                style={{ color: "var(--text-secondary)" }}
               >
                 {part.content}
               </p>

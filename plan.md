@@ -250,17 +250,17 @@
 
 **Scope**: Make the demo impressive.
 
-- [ ] **5.2.1**: Add loading animations, transitions, and polish to frontend
+- [x] **5.2.1**: Add loading animations, transitions, and polish to frontend *(verified: CSS custom property theme system with #101c31/#00ffff/#60effb/#ffffff palette, light/dark mode toggle, stage-enter/glow-pulse/connector-flow/shimmer animations, pipeline tab gating via shared context, friendly step labels hiding internal tool names, product images in Brand DNA from crawled site, all components themed)*
   - **Pass**: Smooth page transitions; skeleton loaders during data fetch; progress bar during pipeline; responsive on mobile
   - **Fail**: Jarring transitions, blank loading states, or broken mobile layout
 
-- [ ] **5.2.2**: Pre-seed 2-3 impressive example projects with cached results
-  - **Pass**: Example projects load instantly with beautiful campaign kits; covers diverse industries (e.g., SaaS, e-commerce, local service)
-  - **Fail**: Examples look generic or take full pipeline time to load
-
-- [ ] **5.2.3**: Add download campaign kit feature (ZIP with all assets + instructions)
+- [x] **5.2.2**: Add download campaign kit feature (ZIP with all assets + instructions) *(verified: GET /api/projects/{id}/download-kit returns ZIP with posts/, ad-creatives/, video/ folders containing text+images, plus campaign-guide.md with Meta/Google/LinkedIn/X launch instructions; frontend download button with blob download)*
   - **Pass**: Download button produces ZIP containing images, video (if available), post copy as text files, and a `campaign-guide.md` with platform-specific launch instructions
   - **Fail**: Broken ZIP, missing assets, or no instructions
+
+- [ ] **5.2.3**: Pre-seed 2-3 impressive example projects with cached results
+  - **Pass**: Example projects load instantly with beautiful campaign kits; covers diverse industries (e.g., SaaS, e-commerce, local service)
+  - **Fail**: Examples look generic or take full pipeline time to load
 
 ---
 

@@ -10,6 +10,7 @@ class Product(BaseModel):
     description: str
     price: str | None = None
     features: list[str] = Field(default_factory=list)
+    image_url: str | None = None
 
 
 class BrandDNA(BaseModel):
@@ -25,6 +26,7 @@ class BrandDNA(BaseModel):
     competitors: list[str] = Field(default_factory=list)
     unique_selling_propositions: list[str] = Field(default_factory=list)
     target_audience_signals: list[str] = Field(default_factory=list)
+    image_urls: list[str] = Field(default_factory=list)
 
 
 class AudienceSegment(BaseModel):
