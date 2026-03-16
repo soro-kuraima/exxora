@@ -166,15 +166,15 @@
 
 **Scope**: Build the launch and monitoring UI.
 
-- [ ] **3.3.1**: Build `pipeline-progress.tsx` — animated stepper showing pipeline stages
+- [x] **3.3.1**: Build `pipeline-progress.tsx` — animated stepper showing pipeline stages *(verified: 5-stage stepper with connector lines, pulse animation for running, checkmark for complete, SSE subscription via subscribeToProgress, elapsed timer, overall progress bar)*
   - **Pass**: Shows 5 stages with current status (pending/running/complete); animates transitions; updates via SSE
   - **Fail**: Static display, no SSE updates, or incorrect stage mapping
 
-- [ ] **3.3.2**: Build `campaign-dashboard.tsx` with KPI charts
+- [x] **3.3.2**: Build `campaign-dashboard.tsx` with KPI charts *(verified: recharts bar/line charts for impressions, clicks, ROAS, spend; daily trend line chart; aggregated KPI cards; executive summary; platform breakdown cards with all metrics; insights and recommendations sections)*
   - **Pass**: Displays bar/line charts for impressions, clicks, conversions, ROAS; shows insights and recommendations in cards; data sourced from API
   - **Fail**: No charts rendered, hardcoded data, or missing KPI types
 
-- [ ] **3.3.3**: Build campaign launch page showing platform status cards
+- [x] **3.3.3**: Build campaign launch page showing platform status cards *(verified: platform-branded cards for Google Ads, Meta, LinkedIn, X with color-coded borders, status badges (simulated/active/paused), campaign ID, budget, resources created, targeting summary, settings preview, error display)*
   - **Pass**: Shows card per platform (Google, Meta, LinkedIn, X) with status badge (draft/active/simulated), campaign ID, budget; action button to trigger launch
   - **Fail**: Missing platforms, no status indication, or broken layout
 

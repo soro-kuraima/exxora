@@ -77,6 +77,14 @@ export interface LaunchedCampaign {
   budget: number | null;
   targeting: Record<string, unknown>;
   is_mock: boolean;
+  api_version: string | null;
+  resources_created: Record<string, unknown>;
+  settings: Record<string, unknown>;
+}
+
+export interface LaunchResults {
+  campaigns: LaunchedCampaign[];
+  errors: string[];
 }
 
 export interface CampaignMetrics {
@@ -85,14 +93,38 @@ export interface CampaignMetrics {
   ctr: number;
   conversions: number;
   spend: number;
+  revenue: number;
   roas: number;
+  cpc: number;
   engagement_rate: number;
+}
+
+export interface DailyBreakdown {
+  date: string;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  spend: number;
+  revenue: number;
+}
+
+export interface AggregatedTotals {
+  total_impressions: number;
+  total_clicks: number;
+  total_conversions: number;
+  total_spend: number;
+  total_revenue: number;
+  overall_ctr: number;
+  overall_roas: number;
 }
 
 export interface PerformanceReport {
   campaign_metrics: Record<string, CampaignMetrics>;
+  aggregated_totals: AggregatedTotals | null;
+  daily_breakdown: DailyBreakdown[];
   insights: string[];
   recommendations: string[];
+  executive_summary: string | null;
 }
 
 export interface StoryPart {
