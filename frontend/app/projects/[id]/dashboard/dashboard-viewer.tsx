@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { CampaignDashboard } from "@/components/campaign-dashboard";
+import { getPerformance, ApiError } from "@/lib/api";
 import type { PerformanceReport } from "@/lib/types";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export function DashboardViewer({ projectId }: { projectId: string }) {
   const [data, setData] = useState<PerformanceReport | null>(null);
@@ -14,16 +13,14 @@ export function DashboardViewer({ projectId }: { projectId: string }) {
   useEffect(() => {
     async function fetchData() {
       try {
-        const res = await fetch(
-          `${API_BASE}/api/projects/${projectId}/performance`,
-        );
-        if (!res.ok) {
-          throw new Error(`Failed to fetch performance data: ${res.status}`);
-        }
-        const json = await res.json();
-        setData(json);
+        const res = await getPerformance(projectId);
+        setData(res.performance_report);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unknown error");
+        if (err instanceof ApiError && err.status === 404) {
+          setError("Performance data not yet available. Run the pipeline first.");
+        } else {
+          setError(err instanceof Error ? err.message : "Failed to load performance data");
+        }
       } finally {
         setLoading(false);
       }
@@ -34,7 +31,6 @@ export function DashboardViewer({ projectId }: { projectId: string }) {
   if (loading) {
     return (
       <div className="space-y-4">
-        {/* Skeleton KPI cards */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
           {Array.from({ length: 7 }).map((_, i) => (
             <div
@@ -43,7 +39,6 @@ export function DashboardViewer({ projectId }: { projectId: string }) {
             />
           ))}
         </div>
-        {/* Skeleton charts */}
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="h-72 animate-pulse rounded-lg border border-gray-800 bg-gray-900" />
           <div className="h-72 animate-pulse rounded-lg border border-gray-800 bg-gray-900" />

@@ -208,15 +208,15 @@
 
 **Scope**: Connect all frontend pages to backend API.
 
-- [ ] **4.2.1**: Implement API client library in `lib/api.ts` with typed functions for all endpoints
+- [x] **4.2.1**: Implement API client library in `lib/api.ts` with typed functions for all endpoints *(verified: typed functions for all 8 endpoints, ApiError class with status codes, SSE reconnection with configurable retries, buildAssetUrl helper)*
   - **Pass**: All API functions return typed responses; error handling wraps fetch failures; SSE client handles reconnection
   - **Fail**: Untyped responses, no error handling, or SSE doesn't reconnect
 
-- [ ] **4.2.2**: Wire landing page (`app/page.tsx`) — URL input form that creates project and navigates to pipeline view
+- [x] **4.2.2**: Wire landing page (`app/page.tsx`) — URL input form that creates project and navigates to pipeline view *(verified: uses createProject from api.ts, validates URL format with new URL() check, shows ApiError status codes, redirects to /projects/{id})*
   - **Pass**: Form validates URL format; submits to API; redirects to `/projects/{id}` on success; shows error toast on failure
   - **Fail**: No validation, no redirect, or swallowed errors
 
-- [ ] **4.2.3**: Wire project pages — connect all data display components to API
+- [x] **4.2.3**: Wire project pages — connect all data display components to API *(verified: BrandDnaViewer and StrategyViewer components created, all 5 viewers use typed API client, project layout with tab navigation across all 6 pages, loading skeletons and error states on all pages)*
   - **Pass**: Brand DNA, strategy, campaign kit, launch, and dashboard pages all load data from API; loading states shown; error states handled
   - **Fail**: Hardcoded data, no loading states, or unhandled errors
 

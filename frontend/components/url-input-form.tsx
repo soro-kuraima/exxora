@@ -2,6 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { createProject, ApiError } from "@/lib/api";
+
+function isValidUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export function UrlInputForm() {
   const router = useRouter();
@@ -12,12 +22,17 @@ export function UrlInputForm() {
   const [error, setError] = useState<string | null>(null);
 
   function addProductUrl() {
-    if (!newProductUrl.trim()) return;
+    const trimmed = newProductUrl.trim();
+    if (!trimmed) return;
     if (productUrls.length >= 5) {
       setError("Maximum 5 product pages allowed");
       return;
     }
-    setProductUrls([...productUrls, newProductUrl.trim()]);
+    if (!isValidUrl(trimmed)) {
+      setError("Please enter a valid URL starting with http:// or https://");
+      return;
+    }
+    setProductUrls([...productUrls, trimmed]);
     setNewProductUrl("");
     setError(null);
   }
@@ -30,34 +45,30 @@ export function UrlInputForm() {
     e.preventDefault();
     setError(null);
 
-    if (!websiteUrl.trim()) {
+    const trimmedUrl = websiteUrl.trim();
+    if (!trimmedUrl) {
       setError("Please enter your website URL");
+      return;
+    }
+    if (!isValidUrl(trimmedUrl)) {
+      setError("Please enter a valid URL starting with http:// or https://");
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/projects`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            website_url: websiteUrl,
-            product_urls: productUrls,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to create project");
-      }
-
-      const data = await response.json();
+      const data = await createProject({
+        website_url: trimmedUrl,
+        product_urls: productUrls,
+      });
       router.push(`/projects/${data.project_id}`);
-    } catch {
-      setError("Failed to start analysis. Please try again.");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(`Failed to start analysis (${err.status}). Please try again.`);
+      } else {
+        setError("Failed to start analysis. Please try again.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -125,9 +136,7 @@ export function UrlInputForm() {
         )}
       </div>
 
-      {error && (
-        <p className="text-sm text-red-400">{error}</p>
-      )}
+      {error && <p className="text-sm text-red-400">{error}</p>}
 
       <button
         type="submit"

@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { CampaignKit, StoryPart } from "@/lib/types";
+import { getCampaignKit, buildAssetUrl, ApiError } from "@/lib/api";
 import { AssetGallery } from "@/components/asset-gallery";
 import { InterleavedContent } from "@/components/interleaved-content";
 import { VideoPlayer } from "@/components/video-player";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface CampaignKitViewerProps {
   projectId: string;
@@ -22,18 +21,16 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
   useEffect(() => {
     async function fetchData() {
       try {
-        const res = await fetch(
-          `${API_BASE}/api/projects/${projectId}/campaign-kit`,
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const data = await getCampaignKit(projectId);
         setKit(data.campaign_kit ?? null);
         setStoryParts(data.story_parts ?? []);
         setBrandName(data.brand_name ?? "");
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Failed to load campaign kit",
-        );
+        if (err instanceof ApiError && err.status === 404) {
+          setError("Campaign kit not generated yet. Run the pipeline first.");
+        } else {
+          setError(err instanceof Error ? err.message : "Failed to load campaign kit");
+        }
       } finally {
         setLoading(false);
       }
@@ -78,19 +75,17 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
 
   const videoAsset = kit.video_ads[0] ?? null;
   const videoUrl = videoAsset?.artifact_key
-    ? `${API_BASE}/api/assets/${projectId}/${videoAsset.artifact_key}`
+    ? buildAssetUrl(projectId, videoAsset.artifact_key)
     : null;
   const videoScript = videoAsset?.copy ?? null;
 
   return (
     <div className="space-y-12">
-      {/* Social Posts & Ad Creatives */}
       <section>
         <h2 className="mb-4 text-xl font-semibold">Creative Assets</h2>
         <AssetGallery assets={allAssets} projectId={projectId} />
       </section>
 
-      {/* Video Ad */}
       <section>
         <h2 className="mb-4 text-xl font-semibold">Video Ad</h2>
         <VideoPlayer
@@ -100,7 +95,6 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
         />
       </section>
 
-      {/* Brand Story */}
       <section>
         <h2 className="mb-4 text-xl font-semibold">Brand Story</h2>
         <InterleavedContent

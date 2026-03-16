@@ -1,3 +1,5 @@
+import { BrandDnaViewer } from "./brand-dna-viewer";
+
 export default async function BrandDnaPage({
   params,
 }: {
@@ -8,11 +10,11 @@ export default async function BrandDnaPage({
   return (
     <div>
       <h1 className="mb-2 text-3xl font-bold">Brand DNA</h1>
-      <p className="mb-8 text-gray-400">Project: {id}</p>
-      {/* BrandDnaViewer component will be wired in Phase 4 */}
-      <div className="rounded-lg border border-gray-800 p-8 text-center text-gray-500">
-        Brand DNA analysis will appear here after pipeline completes.
-      </div>
+      <p className="mb-8 text-gray-400">
+        Brand identity extracted from your website — values, tone, products, and
+        competitive positioning.
+      </p>
+      <BrandDnaViewer projectId={id} />
     </div>
   );
 }
