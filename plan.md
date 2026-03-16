@@ -80,15 +80,15 @@
 
 **Scope**: Implement tools that use Gemini's interleaved text+image output.
 
-- [ ] **2.1.1**: Implement `generate_social_post_with_image` tool using `response_modalities=["TEXT", "IMAGE"]`
+- [x] **2.1.1**: Implement `generate_social_post_with_image` tool using `response_modalities=["TEXT", "IMAGE"]` *(verified: async, returns {status, platform, copy, image_artifact, theme}, saves PNG via tool_context.save_artifact, uses IMAGE_MODEL with interleaved output)*
   - **Pass**: Returns dict with `copy` (non-empty string) and `image_artifact` (saved via `tool_context.save_artifact`); image is valid PNG/JPEG
   - **Fail**: No image generated, artifact not saved, or empty copy text
 
-- [ ] **2.1.2**: Implement `generate_ad_creative` tool for display/banner ad images
+- [x] **2.1.2**: Implement `generate_ad_creative` tool for display/banner ad images *(verified: async, returns {status, format, headline, body, image_artifact}, saves artifact with ad_format+brand_name key)*
   - **Pass**: Generates image with correct artifact key; returns structured dict with format, headline, body
   - **Fail**: No image output or missing metadata fields
 
-- [ ] **2.1.3**: Implement `compose_brand_story` tool — the interleaved narrative showpiece
+- [x] **2.1.3**: Implement `compose_brand_story` tool — the interleaved narrative showpiece *(verified: async, returns {status, story_parts, total_images, brand}, story_parts alternates text/image dicts, each image saved as numbered artifact)*
   - **Pass**: Returns `story_parts` list with alternating `{"type": "text"}` and `{"type": "image"}` entries; at least 3 images interspersed with text; all images saved as artifacts
   - **Fail**: Only text output, fewer than 2 images, or artifacts not saved
 
