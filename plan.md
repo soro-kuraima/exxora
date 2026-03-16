@@ -54,21 +54,21 @@
   - **Pass**: `adk web` launches and shows the agent; sending a URL triggers crawling and returns brand DNA JSON
   - **Fail**: ADK fails to load agent, or pipeline doesn't produce output
 
-### Task 1.3: Market Research Agent (Agent 2)
+### Task 1.3: Market Research Agent (Agent 2) — Deep Research Pipeline
 
-**Scope**: Implement the agent that devises marketing strategy from brand DNA.
+**Scope**: Implement a 4-stage deep research pipeline (like Perplexity/Claude Research) that gathers sources, crawls them, analyzes data, and produces a structured MarketStrategy.
 
-- [x] **1.3.1**: Implement `search_market_trends` and `analyze_competitors` tools *(verified: both return well-structured dicts, handle empty/whitespace inputs gracefully, no crashes)*
-  - **Pass**: Both tools return well-structured dicts; handle missing/empty inputs gracefully
-  - **Fail**: Crash on empty input or malformed return types
+- [x] **1.3.1**: Implement research tools: `plan_research_queries`, `crawl_url`, `batch_crawl_urls` *(verified: plan generates 10-16 categorized queries, crawl_url uses AsyncWebCrawler, batch_crawl_urls handles concurrent crawling with semaphore, all handle edge cases)*
+  - **Pass**: All tools return well-structured dicts; handle missing/empty inputs gracefully; batch crawl handles failures per-URL
+  - **Fail**: Crash on empty input, malformed return types, or batch crawl fails entirely on single URL error
 
-- [x] **1.3.2**: Define `market_research_agent` LlmAgent with instruction referencing `{brand_dna}` *(verified: model=gemini-2.0-flash, output_key=market_strategy, tools=[search_market_trends, analyze_competitors], instruction refs {brand_dna})*
-  - **Pass**: Agent reads brand DNA from state; produces structured strategy with audience segments, platform recommendations, messaging themes; `output_key="market_strategy"` is set
-  - **Fail**: Agent ignores brand DNA or produces unstructured free text
+- [x] **1.3.2**: Define 4-stage `market_research_agent` SequentialAgent: source_gatherer → data_collector → research_analyst → strategy_reporter *(verified: SequentialAgent with 4 sub-agents, GoogleSearchTool on gatherer, crawl tools on collector, pure reasoning on analyst/reporter, output_key=market_strategy preserved)*
+  - **Pass**: Agent is SequentialAgent with 4 LlmAgent sub-agents; source_gatherer uses GoogleSearchTool + plan_research_queries; data_collector uses crawl_url + batch_crawl_urls; analyst and reporter are tool-free reasoning agents; final output_key="market_strategy"
+  - **Fail**: Missing sub-agent, wrong tool assignments, or broken output_key chain
 
-- [x] **1.3.3**: Wire both agents into SequentialAgent and test end-to-end *(verified: root agent has market_research_agent as 2nd sub-agent, all 5 agents load correctly)*
-  - **Pass**: Input URL → Brand DNA → Market Strategy pipeline completes in `adk web`; both outputs visible in session state
-  - **Fail**: Pipeline stalls, agent errors, or second agent doesn't receive first agent's output
+- [x] **1.3.3**: Wire into root SequentialAgent as drop-in replacement *(verified: root agent loads market_research_agent as SequentialAgent, all 5 top-level agents intact)*
+  - **Pass**: Root agent imports and loads the new SequentialAgent seamlessly; downstream agents still read {market_strategy}
+  - **Fail**: Import errors, root agent fails to load, or downstream contract broken
 
 ---
 

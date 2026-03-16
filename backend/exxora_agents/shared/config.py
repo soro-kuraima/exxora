@@ -18,3 +18,8 @@ GCS_BUCKET = os.getenv("GCS_BUCKET", "exxora-assets")
 # Crawl limits
 MAX_CRAWL_CONTENT_LENGTH = int(os.getenv("MAX_CRAWL_CONTENT_LENGTH", "15000"))
 MAX_PRODUCT_URLS = 5
+
+# Market research limits
+MAX_RESEARCH_URLS = int(os.getenv("MAX_RESEARCH_URLS", "20"))
+MAX_CONCURRENT_CRAWLS = int(os.getenv("MAX_CONCURRENT_CRAWLS", "5"))
+MAX_CRAWL_CONTENT_PER_SOURCE = int(os.getenv("MAX_CRAWL_CONTENT_PER_SOURCE", "8000"))
