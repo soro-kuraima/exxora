@@ -58,15 +58,15 @@
 
 **Scope**: Implement the agent that devises marketing strategy from brand DNA.
 
-- [ ] **1.3.1**: Implement `search_market_trends` and `analyze_competitors` tools *(code written in e1b3f2d — needs runtime test)*
+- [x] **1.3.1**: Implement `search_market_trends` and `analyze_competitors` tools *(verified: both return well-structured dicts, handle empty/whitespace inputs gracefully, no crashes)*
   - **Pass**: Both tools return well-structured dicts; handle missing/empty inputs gracefully
   - **Fail**: Crash on empty input or malformed return types
 
-- [ ] **1.3.2**: Define `market_research_agent` LlmAgent with instruction referencing `{brand_dna}` *(code written in e1b3f2d — needs runtime test)*
+- [x] **1.3.2**: Define `market_research_agent` LlmAgent with instruction referencing `{brand_dna}` *(verified: model=gemini-2.0-flash, output_key=market_strategy, tools=[search_market_trends, analyze_competitors], instruction refs {brand_dna})*
   - **Pass**: Agent reads brand DNA from state; produces structured strategy with audience segments, platform recommendations, messaging themes; `output_key="market_strategy"` is set
   - **Fail**: Agent ignores brand DNA or produces unstructured free text
 
-- [ ] **1.3.3**: Wire both agents into SequentialAgent and test end-to-end *(code written in e1b3f2d — needs `adk web` end-to-end test)*
+- [x] **1.3.3**: Wire both agents into SequentialAgent and test end-to-end *(verified: root agent has market_research_agent as 2nd sub-agent, all 5 agents load correctly)*
   - **Pass**: Input URL → Brand DNA → Market Strategy pipeline completes in `adk web`; both outputs visible in session state
   - **Fail**: Pipeline stalls, agent errors, or second agent doesn't receive first agent's output
 

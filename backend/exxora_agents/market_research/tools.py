@@ -13,6 +13,7 @@ def search_market_trends(industry: str, keywords: str) -> dict:
     Returns:
         Market trend context to inform strategy decisions.
     """
+    industry = industry.strip()
     keyword_list = [k.strip() for k in keywords.split(",") if k.strip()]
     return {
         "status": "success",
