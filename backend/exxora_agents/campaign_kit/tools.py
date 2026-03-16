@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 
 _client: genai.Client | None = None
 
+MAX_RETRIES = 4
+BASE_DELAY = 15  # seconds — image model has strict rate limits
+
 
 def _get_client() -> genai.Client:
     """Return a lazily-initialized Gemini client."""
@@ -27,6 +30,38 @@ def _get_client() -> genai.Client:
     if _client is None:
         _client = genai.Client()
     return _client
+
+
+async def _generate_with_retry(
+    prompt: str,
+    model: str = IMAGE_MODEL,
+    modalities: list[str] | None = None,
+) -> types.GenerateContentResponse:
+    """Call Gemini with exponential backoff on rate-limit errors."""
+    if modalities is None:
+        modalities = ["TEXT", "IMAGE"]
+
+    for attempt in range(MAX_RETRIES):
+        try:
+            response = await _get_client().aio.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=modalities,
+                ),
+            )
+            return response
+        except Exception as e:
+            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                delay = BASE_DELAY * (2 ** attempt)
+                logger.warning(
+                    "Rate limited (attempt %d/%d), retrying in %ds",
+                    attempt + 1, MAX_RETRIES, delay,
+                )
+                await asyncio.sleep(delay)
+            else:
+                raise
+    raise RuntimeError(f"Failed after {MAX_RETRIES} retries due to rate limiting")
 
 
 async def generate_social_post_with_image(
@@ -61,13 +96,16 @@ async def generate_social_post_with_image(
         f"The image should be suitable for {platform} and reflect the brand's visual style."
     )
 
-    response = _get_client().models.generate_content(
-        model=IMAGE_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_modalities=["TEXT", "IMAGE"],
-        ),
-    )
+    try:
+        response = await _generate_with_retry(prompt)
+    except Exception as e:
+        logger.exception("Social post generation failed for %s/%s", platform, post_theme)
+        return {
+            "status": "error",
+            "platform": platform,
+            "message": str(e),
+            "theme": post_theme,
+        }
 
     text_parts = []
     artifact_key = f"post_{platform}_{post_theme[:20].replace(' ', '_').lower()}.png"
@@ -126,13 +164,17 @@ async def generate_ad_creative(
         f"Generate a professional, eye-catching ad creative image."
     )
 
-    response = _get_client().models.generate_content(
-        model=IMAGE_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_modalities=["TEXT", "IMAGE"],
-        ),
-    )
+    try:
+        response = await _generate_with_retry(prompt)
+    except Exception as e:
+        logger.exception("Ad creative generation failed for %s/%s", ad_format, brand_name)
+        return {
+            "status": "error",
+            "format": ad_format,
+            "headline": headline,
+            "body": body_text,
+            "message": str(e),
+        }
 
     artifact_key = f"ad_{ad_format}_{brand_name[:15].replace(' ', '_').lower()}.png"
 
@@ -274,13 +316,15 @@ async def compose_brand_story(
         f"magazine spread or a cinematic brand film in still frames."
     )
 
-    response = _get_client().models.generate_content(
-        model=IMAGE_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_modalities=["TEXT", "IMAGE"],
-        ),
-    )
+    try:
+        response = await _generate_with_retry(prompt)
+    except Exception as e:
+        logger.exception("Brand story generation failed for %s", brand_name)
+        return {
+            "status": "error",
+            "message": str(e),
+            "brand": brand_name,
+        }
 
     story_parts = []
     image_count = 0

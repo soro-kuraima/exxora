@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from ..shared.config import IMAGE_MODEL
+from ..shared.config import REASONING_MODEL
 from .tools import (
     compose_brand_story,
     generate_ad_creative,
@@ -19,7 +19,7 @@ from .tools import (
 
 campaign_kit_agent = LlmAgent(
     name="campaign_kit_agent",
-    model=IMAGE_MODEL,
+    model=REASONING_MODEL,
     description=(
         "Generates creative campaign assets including social posts with images, "
         "ad creatives, video ads, and interleaved brand stories."
@@ -29,25 +29,30 @@ campaign_kit_agent = LlmAgent(
 Using the brand DNA: {brand_dna}
 And the marketing strategy: {market_strategy}
 
-Generate a COMPLETE campaign kit with rich, multimodal creative assets:
+Generate a campaign kit with rich, multimodal creative assets.
 
-1. SOCIAL MEDIA POSTS (5-8 posts):
-   Call generate_social_post_with_image for each post. Cover multiple platforms
-   (Instagram, LinkedIn, X, Facebook). Each post needs platform-appropriate copy
-   and a matching AI-generated image.
+IMPORTANT: The image generation API has strict rate limits. You MUST call tools
+ONE AT A TIME — wait for each tool to return before calling the next. Never
+call multiple image-generating tools in a single response.
 
-2. AD CREATIVES (3-5 ads):
-   Call generate_ad_creative for display ads, banner ads, and social ads.
-   Create visually compelling images with clear value propositions.
+Generate assets in this order:
 
-3. VIDEO ADS (1 video):
-   Call generate_video_ad with a detailed scene description and script.
-   Keep it short (6 seconds) and impactful.
+1. SOCIAL MEDIA POSTS (3 posts):
+   Call generate_social_post_with_image for each post — one per turn.
+   Cover 3 different platforms (Instagram, LinkedIn, X). Each post needs
+   platform-appropriate copy and a matching AI-generated image.
 
-4. BRAND STORY (1 interleaved narrative):
+2. AD CREATIVE (1 ad):
+   Call generate_ad_creative for one display banner ad.
+
+3. BRAND STORY (1 interleaved narrative):
    Call compose_brand_story to create a rich mixed-media narrative that weaves
    text and images together. This is the CREATIVE STORYTELLER showcase —
    make it compelling, visual, and emotionally resonant.
+
+4. VIDEO AD (1 video):
+   Call generate_video_ad with a detailed scene description and script.
+   Keep it short (6 seconds) and impactful.
 
 For ALL content ensure:
 - Visual consistency with the brand's identity and tone
