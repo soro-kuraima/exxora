@@ -96,7 +96,7 @@
 
 **Scope**: Implement Veo-based video ad generation.
 
-- [ ] **2.2.1**: Implement `generate_video_ad` tool using Veo 2
+- [x] **2.2.1**: Implement `generate_video_ad` tool using Veo 2 *(verified: async with asyncio.sleep polling, uses GenerateVideosConfig, downloads video via client.files.download, saves MP4 artifact, handles timeout and errors gracefully)*
   - **Pass**: Returns video artifact key; video is playable MP4; handles timeout gracefully (returns partial result or error dict, doesn't crash)
   - **Fail**: Crash on timeout, invalid video file, or no error handling
 

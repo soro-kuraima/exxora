@@ -7,8 +7,8 @@ in a single call, producing rich mixed-media content.
 
 from __future__ import annotations
 
+import asyncio
 import logging
-import time
 
 from google import genai
 from google.adk.tools import ToolContext
@@ -186,43 +186,45 @@ async def generate_video_ad(
     )
 
     try:
-        operation = _get_client().models.generate_videos(
+        client = _get_client()
+        operation = client.models.generate_videos(
             model=VIDEO_MODEL,
             prompt=prompt,
-            config=types.GenerateVideoConfig(
+            config=types.GenerateVideosConfig(
                 aspect_ratio=aspect_ratio,
                 number_of_videos=1,
             ),
         )
 
-        # Poll for completion with timeout
+        # Poll for completion with async sleep to avoid blocking the event loop
         max_wait = 300  # 5 minutes
         elapsed = 0
         while not operation.done and elapsed < max_wait:
-            time.sleep(10)
+            await asyncio.sleep(10)
             elapsed += 10
-            operation = _get_client().operations.get(operation)
+            operation = client.operations.get(operation=operation)
 
         artifact_key = f"video_{brand_name[:15].replace(' ', '_').lower()}.mp4"
 
-        if operation.response and operation.response.generated_videos:
-            video = operation.response.generated_videos[0]
-            if hasattr(video, "video") and video.video:
-                await tool_context.save_artifact(
-                    filename=artifact_key,
-                    artifact=types.Part(
-                        inline_data=types.Blob(
-                            mime_type="video/mp4",
-                            data=video.video.inline_data.data,
-                        )
-                    ),
-                )
-                return {
-                    "status": "success",
-                    "video_artifact": artifact_key,
-                    "duration": duration,
-                    "script": script,
-                }
+        if operation.done and operation.result and operation.result.generated_videos:
+            generated_video = operation.result.generated_videos[0]
+            # Download video bytes from the server (populates video.video_bytes)
+            video_bytes = client.files.download(file=generated_video)
+            await tool_context.save_artifact(
+                filename=artifact_key,
+                artifact=types.Part(
+                    inline_data=types.Blob(
+                        mime_type="video/mp4",
+                        data=video_bytes,
+                    )
+                ),
+            )
+            return {
+                "status": "success",
+                "video_artifact": artifact_key,
+                "duration": duration,
+                "script": script,
+            }
 
         return {
             "status": "timeout" if elapsed >= max_wait else "error",
