@@ -138,11 +138,11 @@
 
 **Scope**: Mock-aware campaign launching across platforms.
 
-- [ ] **3.1.1**: Implement mock tools for `launch_google_ads`, `launch_meta_ads`, `launch_linkedin_ads`, `launch_x_ads`
+- [x] **3.1.1**: Implement production-ready tools for `launch_google_ads`, `launch_meta_ads`, `launch_linkedin_ads`, `launch_x_ads` with real API payloads *(verified: all 4 tools build real API request payloads matching platform schemas, mock mode returns realistic responses with proper resource IDs, real mode calls actual HTTP endpoints via httpx, error handling returns error dicts)*
   - **Pass**: Each tool returns `{"status": "success", "platform": "...", "campaign_id": "...", "is_mock": true}`; handles all required parameters; returns error dict (not exception) for invalid input
   - **Fail**: Tools crash on missing params, return non-dict, or lack campaign_id
 
-- [ ] **3.1.2**: Define `campaign_launch_agent` with all platform tools and `output_key="launch_results"`
+- [x] **3.1.2**: Define `campaign_launch_agent` with all platform tools and `output_key="launch_results"` *(verified: agent instruction maps campaign kit content to each platform's specific ad format, references {campaign_kit} and {market_strategy}, all 4 tools registered, output_key=launch_results)*
   - **Pass**: Agent reads campaign kit and strategy from state; produces structured launch results for multiple platforms
   - **Fail**: Agent doesn't reference previous state or produces unstructured output
 
