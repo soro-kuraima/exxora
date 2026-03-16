@@ -120,6 +120,9 @@
               export CLOUDSDK_CONFIG="$PWD/.gcloud"
               mkdir -p "$CLOUDSDK_CONFIG"
               export GOOGLE_APPLICATION_CREDENTIALS="$CLOUDSDK_CONFIG/application_default_credentials.json"
+              export GOOGLE_CLOUD_PROJECT="exxora"
+              export GOOGLE_CLOUD_LOCATION="us-central1"
+              export GOOGLE_GENAI_USE_VERTEXAI="true"
 
               # ── Node modules (frontend) ────────────────────────────
               if [ -f "$PWD/frontend/package.json" ] && [ ! -d "$PWD/frontend/node_modules" ]; then

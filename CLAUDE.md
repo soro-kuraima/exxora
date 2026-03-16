@@ -1,5 +1,9 @@
 # Exxora — AI Performance Marketing Platform
 
+### Environment
+
+- **Nix flakes**: used for local development. this scopes all dependencies, credentials to the project. refer flake.nix
+
 ## Project Overview
 
 Exxora is a multimodal AI-powered performance marketing application built for the **Gemini Live Agent Hackathon (Creative Storyteller category)**. It uses five specialized AI agents orchestrated via Google ADK to take a user from website URL to a complete marketing campaign.
@@ -81,6 +85,7 @@ Every subtask in `plan.md` corresponds to a git commit. Use `git log` to track w
 - **One subtask = one commit**: Each subtask in `plan.md` maps to exactly one commit.
 - **No force pushes** on `main`.
 - **Commits must pass**: Code must be syntactically valid and not break existing functionality.
+- **Commit messages**: just use message inside "". no cat << or any other linux command
 
 ### File Organization
 
@@ -145,7 +150,7 @@ All ad platform tools (Google Ads, Meta, LinkedIn, X) are built with correct API
 
 ### ADR-5: Gemini Flash with Interleaved Output for Campaign Kit
 
-Agent 3 uses `gemini-2.0-flash-preview-image-generation` with `response_modalities=["TEXT", "IMAGE"]` to generate text and images in a single call. This is the Creative Storyteller hackathon differentiator.
+Agent 3 uses `gemini-2.5-flash-image` with `response_modalities=["TEXT", "IMAGE"]` to generate text and images in a single call. This is the Creative Storyteller hackathon differentiator.
 
 ### ADR-6: Veo Video Generation as Optional Enhancement
 

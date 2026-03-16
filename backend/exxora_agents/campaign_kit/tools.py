@@ -208,8 +208,7 @@ async def generate_video_ad(
 
         if operation.done and operation.result and operation.result.generated_videos:
             generated_video = operation.result.generated_videos[0]
-            # Download video bytes from the server (populates video.video_bytes)
-            video_bytes = client.files.download(file=generated_video)
+            video_bytes = generated_video.video.video_bytes
             await tool_context.save_artifact(
                 filename=artifact_key,
                 artifact=types.Part(
