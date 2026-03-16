@@ -116,15 +116,15 @@
 
 **Scope**: Build React components to display multimodal campaign content.
 
-- [ ] **2.4.1**: Build `interleaved-content.tsx` component for rendering mixed text+image stories
+- [x] **2.4.1**: Build `interleaved-content.tsx` component for rendering mixed text+image stories *(verified: magazine-style layout with drop cap, image loading states with skeleton shimmer + fade-in, error fallbacks, responsive max-w-3xl, uses shared StoryPart type)*
   - **Pass**: Renders alternating text paragraphs and images in a magazine-style layout; images load from backend API; responsive on mobile and desktop
   - **Fail**: Images don't load, layout breaks on mobile, or text/image order scrambled
 
-- [ ] **2.4.2**: Build `asset-gallery.tsx` component for viewing all generated creatives
+- [x] **2.4.2**: Build `asset-gallery.tsx` component for viewing all generated creatives *(verified: grid with filter tabs (All/Posts/Ad Creatives), platform+type badges, click-to-enlarge modal with hashtags and CTA, image loading states, uses shared CampaignAsset type)*
   - **Pass**: Displays grid of generated images with platform labels; click to enlarge; shows post copy alongside image
   - **Fail**: Missing images, no labels, or broken grid layout
 
-- [ ] **2.4.3**: Build `video-player.tsx` component for video ad playback
+- [x] **2.4.3**: Build `video-player.tsx` component for video ad playback *(verified: HTML5 player with error handling, graceful fallback with camera icon + script preview when no video, script display below video)*
   - **Pass**: Plays generated MP4 video; shows script/description alongside; handles missing video gracefully (shows placeholder)
   - **Fail**: Video doesn't play, no fallback for missing video, or no script display
 

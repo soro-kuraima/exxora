@@ -1,3 +1,5 @@
+import { CampaignKitViewer } from "./campaign-kit-viewer";
+
 export default async function CampaignKitPage({
   params,
 }: {
@@ -8,12 +10,11 @@ export default async function CampaignKitPage({
   return (
     <div>
       <h1 className="mb-2 text-3xl font-bold">Campaign Kit</h1>
-      <p className="mb-8 text-gray-400">Project: {id}</p>
-      {/* AssetGallery, InterleavedContent, and VideoPlayer components wired in Phase 2 */}
-      <div className="rounded-lg border border-gray-800 p-8 text-center text-gray-500">
-        Generated creative assets (posts, ads, videos, brand story) will appear
-        here.
-      </div>
+      <p className="mb-8 text-gray-400">
+        Generated creative assets — social posts, ad creatives, video ads, and
+        brand story.
+      </p>
+      <CampaignKitViewer projectId={id} />
     </div>
   );
 }
