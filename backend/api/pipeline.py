@@ -290,6 +290,14 @@ async def run_pipeline(
                     f"All models exhausted for agent {agent.name}"
                 )
 
+            # Persist output to Firestore immediately so it's not lost
+            # if a later stage fails.
+            top_key = STAGE_OUTPUT_KEYS.get(stage_idx)
+            if top_key and top_key in accumulated_state:
+                await firestore.update_project(project_id, {
+                    top_key: accumulated_state[top_key],
+                })
+
             # Inter-stage delay
             await asyncio.sleep(INTER_STAGE_DELAY_SECONDS)
 
@@ -514,6 +522,14 @@ async def run_pipeline_from_stage(
             agent.model = original_model
             if not success:
                 raise RuntimeError(f"All models exhausted for agent {agent.name}")
+
+            # Persist output to Firestore immediately
+            top_key = STAGE_OUTPUT_KEYS.get(stage_idx)
+            if top_key and top_key in accumulated_state:
+                await firestore.update_project(project_id, {
+                    top_key: accumulated_state[top_key],
+                })
+
             await asyncio.sleep(INTER_STAGE_DELAY_SECONDS)
 
         # Final stage complete

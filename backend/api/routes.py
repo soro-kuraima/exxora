@@ -79,12 +79,20 @@ async def project_status_stream(project_id: str) -> StreamingResponse:
         error_stage = doc.get("error", "")  # e.g. "Pipeline failed at stage: market_research"
 
         async def _finished_stream():
-            # Send per-stage events so the frontend can reconstruct state
+            # Send per-stage events so the frontend can reconstruct state.
+            # Find the first stage without output — that's the actual failure point.
+            first_missing: str | None = None
+            if doc["status"] == "error":
+                for sname in stage_names:
+                    if doc.get(stage_output_keys[sname]) is None:
+                        first_missing = sname
+                        break
+
             for sname in stage_names:
                 output_key = stage_output_keys[sname]
                 if doc.get(output_key) is not None:
                     yield f"data: {json.dumps({'agent': sname, 'status': 'complete', 'progress': 0})}\n\n"
-                elif sname in error_stage:
+                elif sname == first_missing or sname in error_stage:
                     yield f"data: {json.dumps({'agent': sname, 'status': 'error', 'progress': 0})}\n\n"
                 # else: stays pending (no event needed)
 
