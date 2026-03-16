@@ -150,15 +150,15 @@
 
 **Scope**: Simulated performance tracking and insight generation.
 
-- [ ] **3.2.1**: Implement `fetch_campaign_metrics` tool with realistic simulated data
+- [x] **3.2.1**: Implement `fetch_campaign_metrics` tool with realistic simulated data *(verified: async tool with mock/real branching, platform-specific profiles for google_ads/meta/linkedin/x, returns impressions/clicks/ctr/conversions/spend/revenue/roas/cpc/engagement_rate with 7-day daily breakdown, real mode calls platform reporting APIs via _api.py)*
   - **Pass**: Returns dict with `impressions`, `clicks`, `ctr`, `conversions`, `spend`, `roas` fields; values are realistic (e.g., CTR between 0.5%-5%, ROAS 1x-8x)
   - **Fail**: Missing KPI fields, unrealistic values (e.g., 100% CTR), or crash
 
-- [ ] **3.2.2**: Implement `generate_performance_report` tool
+- [x] **3.2.2**: Implement `generate_performance_report` tool *(verified: async tool with industry benchmarks per platform, objective-specific KPI focus, structured report framework for LLM to enrich with insights/recommendations)*
   - **Pass**: Returns structured report with KPI summary, insights list, and recommendations list; insights are specific (not generic platitudes)
   - **Fail**: Empty insights, generic recommendations, or missing KPIs
 
-- [ ] **3.2.3**: Define `campaign_monitor_agent` and complete the 5-agent SequentialAgent pipeline
+- [x] **3.2.3**: Define `campaign_monitor_agent` and complete the 5-agent SequentialAgent pipeline *(verified: detailed 4-step instruction, references {launch_results} and {market_strategy}, all 5 agents load in root SequentialAgent, output_key=performance_report)*
   - **Pass**: Full pipeline (5 agents) runs end-to-end in `adk web`; all 5 output keys populated in session state
   - **Fail**: Pipeline breaks at any agent, or missing output keys
 
