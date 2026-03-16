@@ -188,19 +188,19 @@
 
 **Scope**: Custom FastAPI endpoints wrapping ADK functionality.
 
-- [ ] **4.1.1**: Implement `POST /api/projects` — create project and trigger pipeline
+- [x] **4.1.1**: Implement `POST /api/projects` — create project and trigger pipeline *(verified: validates URL format and product_urls max 5, creates Firestore doc, launches ADK pipeline in background via BackgroundTasks, returns project_id+status)*
   - **Pass**: Accepts `{website_url, product_urls[]}`, creates Firestore document, starts ADK session, returns `{project_id, status}`; validates URL format and product_urls length (max 5)
   - **Fail**: No validation, no Firestore write, or no ADK session started
 
-- [ ] **4.1.2**: Implement `GET /api/projects/{id}/status` — SSE progress stream
+- [x] **4.1.2**: Implement `GET /api/projects/{id}/status` — SSE progress stream *(verified: text/event-stream with pub/sub queue pattern, broadcasts agent/status/progress/step events in real-time, 5-min keepalive, handles completed/error projects immediately)*
   - **Pass**: Returns `text/event-stream` with events: `{agent, status, progress, step}`; updates in real-time as pipeline progresses
   - **Fail**: Not SSE format, no real-time updates, or missing agent stages
 
-- [ ] **4.1.3**: Implement `GET /api/projects/{id}/*` — data retrieval endpoints (brand-dna, strategy, assets, campaigns, performance)
+- [x] **4.1.3**: Implement `GET /api/projects/{id}/*` — data retrieval endpoints (brand-dna, strategy, assets, campaigns, performance) *(verified: 6 endpoints — summary + 5 stage outputs, all return typed JSON, 404 for missing project or unavailable stage, JSON string auto-parsing)*
   - **Pass**: Each endpoint returns correctly typed JSON matching Pydantic models; 404 for non-existent projects
   - **Fail**: Wrong response shape, no 404 handling, or missing endpoints
 
-- [ ] **4.1.4**: Implement `GET /api/assets/{id}/download` — signed GCS URL for asset download
+- [x] **4.1.4**: Implement `GET /api/assets/{id}/download` — signed GCS URL for asset download *(verified: path parameter supports nested artifact keys, generates 1-hour signed URL via GCS, 404 on missing asset with error logging)*
   - **Pass**: Returns temporary signed URL that works for 1 hour; handles missing assets with 404
   - **Fail**: URL expired immediately, unsigned URL, or crash on missing asset
 

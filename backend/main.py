@@ -40,6 +40,6 @@ async def health_check() -> dict:
     return {"status": "healthy", "service": "exxora-backend"}
 
 
-# Custom API routes will be added in api/routes.py and included here
-# from api.routes import router as api_router
-# app.include_router(api_router, prefix="/api")
+from api.routes import router as api_router
+
+app.include_router(api_router, prefix="/api")
