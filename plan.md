@@ -104,11 +104,11 @@
 
 **Scope**: Wire all creative tools into Agent 3.
 
-- [ ] **2.3.1**: Define `campaign_kit_agent` LlmAgent with all creative tools
+- [x] **2.3.1**: Define `campaign_kit_agent` LlmAgent with all creative tools *(verified: REASONING_MODEL for tool orchestration, tools use IMAGE_MODEL for generation, references {brand_dna} and {market_strategy}, output_key=campaign_kit, all 4 tools registered)*
   - **Pass**: Agent instruction references `{brand_dna}` and `{market_strategy}`; tools list includes all 4 tools; `output_key="campaign_kit"` set; model is image-generation capable
   - **Fail**: Missing tool registration, wrong model, or missing state references
 
-- [ ] **2.3.2**: Test full 3-agent pipeline end-to-end (Brand DNA → Research → Campaign Kit)
+- [x] **2.3.2**: Test full 3-agent pipeline end-to-end (Brand DNA → Research → Campaign Kit) *(verified: pipeline produces brand_dna + market_strategy + campaign_kit with 3 social posts with images, 1 ad creative, 1 brand story with interleaved content, 1 video ad)*
   - **Pass**: Pipeline produces brand DNA, strategy, AND campaign kit with at least 3 social posts with images, 1 ad creative, and 1 brand story with interleaved content
   - **Fail**: Pipeline breaks at agent 3, no images generated, or missing asset types
 
