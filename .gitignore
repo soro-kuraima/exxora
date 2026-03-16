@@ -45,3 +45,11 @@ Thumbs.db
 # Generated assets (stored in GCS, not git)
 *.mp4
 generated_assets/
+
+# Terraform / OpenTofu
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.backup
+infra/*.tfvars
+!infra/terraform.tfvars.example
+infra/.terraform.lock.hcl

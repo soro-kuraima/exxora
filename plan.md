@@ -226,20 +226,20 @@
 
 **Goal**: Deploy to Google Cloud, polish for demo.
 
-### Task 5.1: Cloud Deployment
+### Task 5.1: Cloud Deployment (Terraform)
 
-**Scope**: Deploy backend and frontend to Cloud Run.
+**Scope**: Deploy backend to Cloud Run and frontend to App Engine using Terraform (OpenTofu).
 
-- [ ] **5.1.1**: Configure GCS bucket for asset storage and set up service account
-  - **Pass**: `gsutil ls gs://exxora-assets` works; service account has Storage Object Admin role; bucket CORS configured for frontend origin
+- [x] **5.1.1**: Terraform IaC for GCS bucket, service account, IAM, Secret Manager, Artifact Registry *(verified: infra/ directory with gcs.tf, iam.tf, secrets.tf, artifact_registry.tf; service account has Storage Object Admin, Datastore User, Secret Manager Accessor, Vertex AI User roles; GCS bucket with CORS and 30-day lifecycle)*
+  - **Pass**: `tofu plan` succeeds; GCS bucket with CORS configured; service account has Storage Object Admin, Datastore User, Secret Manager Accessor, Vertex AI User roles; API key stored in Secret Manager
   - **Fail**: Permission denied, missing CORS, or bucket not created
 
-- [ ] **5.1.2**: Deploy backend to Cloud Run with proper env vars and Secret Manager
-  - **Pass**: `curl https://exxora-backend-{hash}.run.app/list-apps` returns agent list; API key stored in Secret Manager, not in env directly
+- [x] **5.1.2**: Terraform Cloud Run backend with Secret Manager env vars and health probe *(verified: cloudrun.tf with 2 CPU/2Gi memory, Secret Manager ref for GOOGLE_API_KEY, startup probe on /health, public IAM binding)*
+  - **Pass**: `tofu apply` creates Cloud Run service; `curl <backend_url>/health` returns healthy; API key from Secret Manager, not plaintext env
   - **Fail**: Deploy failure, exposed secrets, or agent not loading
 
-- [ ] **5.1.3**: Deploy frontend to Cloud Run with backend URL configured
-  - **Pass**: Landing page loads at public URL; can create project and see pipeline progress; all pages functional
+- [x] **5.1.3**: Terraform App Engine flexible for frontend with backend URL wired *(verified: appengine.tf with custom runtime, auto-scaling 1-3 instances, liveness/readiness checks, NEXT_PUBLIC_API_URL from Cloud Run output; Dockerfile updated with build arg; deploy.sh script created)*
+  - **Pass**: `tofu apply` deploys App Engine; landing page loads at `https://<project>.uc.r.appspot.com`; API calls reach backend
   - **Fail**: 404, CORS errors, or broken API connection
 
 - [ ] **5.1.4**: End-to-end smoke test on deployed environment

@@ -66,6 +66,9 @@
               # Docker (compose is included)
               docker-compose
 
+              # Infrastructure as Code
+              opentofu
+
               # General dev tools
               curl
               jq
