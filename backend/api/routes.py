@@ -265,13 +265,19 @@ async def get_assets(project_id: str) -> dict:
 @router.get("/projects/{project_id}/campaigns")
 async def get_campaigns(project_id: str) -> dict:
     """Get the Campaign Launch results for a project."""
-    return await _get_stage_output(project_id, "launch_results")
+    result = await _get_stage_output(project_id, "launch_results")
+    raw = result.get("launch_results", {})
+    result["launch_results"] = _normalize_launch_results(raw)
+    return result
 
 
 @router.get("/projects/{project_id}/performance")
 async def get_performance(project_id: str) -> dict:
     """Get the Performance Report for a project."""
-    return await _get_stage_output(project_id, "performance_report")
+    result = await _get_stage_output(project_id, "performance_report")
+    raw = result.get("performance_report", {})
+    result["performance_report"] = _normalize_performance_report(raw)
+    return result
 
 
 async def _get_stage_output(project_id: str, key: str) -> dict:
@@ -372,6 +378,94 @@ def _normalize_campaign_kit(raw: Any) -> dict:
         "video_ads": video_ads,
         "brand_story": brand_story,
     }
+
+def _normalize_launch_results(raw: Any) -> dict:
+    """Normalize LLM launch_results into the frontend LaunchResults shape."""
+    if isinstance(raw, str):
+        return {"campaigns": [], "errors": [raw]}
+
+    if not isinstance(raw, dict):
+        return {"campaigns": [], "errors": []}
+
+    # Unwrap nested key
+    if "launch_results" in raw and isinstance(raw["launch_results"], dict):
+        raw = raw["launch_results"]
+
+    raw_campaigns = raw.get("campaigns", [])
+    if not isinstance(raw_campaigns, list):
+        raw_campaigns = []
+
+    campaigns = []
+    for c in raw_campaigns:
+        if not isinstance(c, dict):
+            continue
+        # Normalize budget: LLM may use daily_budget_usd, budget, daily_budget
+        budget = (
+            c.get("budget")
+            or c.get("daily_budget_usd")
+            or c.get("daily_budget")
+        )
+        campaigns.append({
+            "platform": c.get("platform", "unknown"),
+            "campaign_id": c.get("campaign_id", ""),
+            "campaign_name": c.get("campaign_name"),
+            "status": c.get("status", "unknown"),
+            "budget": budget,
+            "targeting": c.get("targeting") or c.get("settings", {}).get("targeting", {}),
+            "is_mock": c.get("is_mock", True),
+            "api_version": c.get("api_version"),
+            "resources_created": c.get("resources_created", {}),
+            "settings": c.get("settings", {}),
+        })
+
+    # Normalize errors: may be strings or {platform, message} dicts
+    raw_errors = raw.get("errors", [])
+    if not isinstance(raw_errors, list):
+        raw_errors = []
+    errors = []
+    for e in raw_errors:
+        if isinstance(e, str):
+            errors.append(e)
+        elif isinstance(e, dict):
+            platform = e.get("platform", "")
+            message = e.get("message", str(e))
+            errors.append(f"{platform}: {message}" if platform else message)
+
+    return {"campaigns": campaigns, "errors": errors}
+
+
+def _normalize_performance_report(raw: Any) -> dict:
+    """Normalize LLM performance_report into the frontend PerformanceReport shape."""
+    empty = {
+        "campaign_metrics": {},
+        "aggregated_totals": None,
+        "daily_breakdown": [],
+        "insights": [],
+        "recommendations": [],
+        "executive_summary": None,
+    }
+
+    if isinstance(raw, str):
+        # LLM returned a plain text string instead of structured data
+        empty["executive_summary"] = raw
+        return empty
+
+    if not isinstance(raw, dict):
+        return empty
+
+    # Unwrap nested key
+    if "performance_report" in raw and isinstance(raw["performance_report"], dict):
+        raw = raw["performance_report"]
+
+    return {
+        "campaign_metrics": raw.get("campaign_metrics", {}),
+        "aggregated_totals": raw.get("aggregated_totals"),
+        "daily_breakdown": raw.get("daily_breakdown", []),
+        "insights": raw.get("insights", []),
+        "recommendations": raw.get("recommendations", []),
+        "executive_summary": raw.get("executive_summary"),
+    }
+
 
 _JSON_FENCE_RE = re.compile(
     r"```(?:json)?\s*\n?(.*?)\n?\s*```",

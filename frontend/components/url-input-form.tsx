@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
 import { createProject, ApiError } from "@/lib/api";
 
 function isValidUrl(value: string): boolean {
@@ -16,30 +17,9 @@ function isValidUrl(value: string): boolean {
 export function UrlInputForm() {
   const router = useRouter();
   const [websiteUrl, setWebsiteUrl] = useState("");
-  const [productUrls, setProductUrls] = useState<string[]>([]);
-  const [newProductUrl, setNewProductUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  function addProductUrl() {
-    const trimmed = newProductUrl.trim();
-    if (!trimmed) return;
-    if (productUrls.length >= 5) {
-      setError("Maximum 5 product pages allowed");
-      return;
-    }
-    if (!isValidUrl(trimmed)) {
-      setError("Please enter a valid URL starting with http:// or https://");
-      return;
-    }
-    setProductUrls([...productUrls, trimmed]);
-    setNewProductUrl("");
-    setError(null);
-  }
-
-  function removeProductUrl(index: number) {
-    setProductUrls(productUrls.filter((_, i) => i !== index));
-  }
+  const [isFocused, setIsFocused] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +40,7 @@ export function UrlInputForm() {
     try {
       const data = await createProject({
         website_url: trimmedUrl,
-        product_urls: productUrls,
+        product_urls: [],
       });
       router.push(`/projects/${data.project_id}`);
     } catch (err) {
@@ -75,111 +55,99 @@ export function UrlInputForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-xl space-y-6">
-      <div>
-        <label
-          htmlFor="website-url"
-          className="mb-2 block text-sm font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Website URL
-        </label>
-        <input
-          id="website-url"
-          type="url"
-          value={websiteUrl}
-          onChange={(e) => setWebsiteUrl(e.target.value)}
-          placeholder="https://your-website.com"
-          className="w-full rounded-xl px-4 py-3 transition-all duration-200 focus:outline-none focus:ring-2"
+    <form onSubmit={handleSubmit} className="w-full space-y-5">
+      <div className="relative">
+        {/* Glow ring behind input on focus */}
+        <div
+          className="pointer-events-none absolute -inset-1 rounded-2xl transition-opacity duration-500"
           style={{
-            backgroundColor: "var(--bg-input)",
-            border: "1px solid var(--border-primary)",
-            color: "var(--text-primary)",
-            // @ts-expect-error CSS custom property
-            "--tw-ring-color": "var(--accent-primary)",
+            opacity: isFocused ? 1 : 0,
+            background: "linear-gradient(135deg, var(--accent-glow-strong), transparent, var(--accent-glow-strong))",
+            filter: "blur(8px)",
           }}
-          required
         />
-      </div>
-
-      <div>
-        <label
-          className="mb-2 block text-sm font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Product Pages (optional, up to 5)
-        </label>
-        <div className="flex gap-2">
+        <div className="neu-inset relative overflow-hidden rounded-2xl">
           <input
+            id="website-url"
             type="url"
-            value={newProductUrl}
-            onChange={(e) => setNewProductUrl(e.target.value)}
-            placeholder="https://your-website.com/product"
-            className="flex-1 rounded-xl px-4 py-2 transition-all duration-200 focus:outline-none focus:ring-2"
+            value={websiteUrl}
+            onChange={(e) => {
+              setWebsiteUrl(e.target.value);
+              setError(null);
+            }}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            placeholder="https://your-website.com"
+            className="w-full rounded-2xl px-5 py-4 text-base transition-all duration-300 focus:outline-none"
             style={{
               backgroundColor: "var(--bg-input)",
-              border: "1px solid var(--border-primary)",
+              border: `1px solid ${isFocused ? "var(--border-accent)" : "var(--border-primary)"}`,
               color: "var(--text-primary)",
-              // @ts-expect-error CSS custom property
-              "--tw-ring-color": "var(--accent-primary)",
             }}
+            required
           />
-          <button
-            type="button"
-            onClick={addProductUrl}
-            disabled={productUrls.length >= 5}
-            className="rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              color: "var(--text-secondary)",
-            }}
-          >
-            Add
-          </button>
         </div>
-        {productUrls.length > 0 && (
-          <ul className="mt-3 space-y-2">
-            {productUrls.map((url, i) => (
-              <li
-                key={i}
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm"
-                style={{ backgroundColor: "var(--bg-tertiary)" }}
-              >
-                <span className="truncate" style={{ color: "var(--text-secondary)" }}>
-                  {url}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeProductUrl(i)}
-                  className="ml-2 transition-colors"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
-      {error && (
-        <p className="text-sm" style={{ color: "var(--error)" }}>
-          {error}
-        </p>
-      )}
+      <AnimatePresence>
+        {error && (
+          <motion.p
+            initial={{ opacity: 0, y: -8, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: -8, height: 0 }}
+            className="text-sm"
+            style={{ color: "var(--error)" }}
+          >
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
 
-      <button
+      <motion.button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-xl px-6 py-3 font-medium transition-all duration-300 disabled:opacity-50"
+        whileHover={{ scale: 1.02, boxShadow: "0 8px 32px var(--accent-glow-strong)" }}
+        whileTap={{ scale: 0.98 }}
+        className="group relative w-full overflow-hidden rounded-2xl px-6 py-4 font-semibold transition-all duration-300 disabled:opacity-50"
         style={{
           background: "linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))",
           color: "var(--bg-primary)",
           boxShadow: "0 4px 20px var(--accent-glow-strong)",
         }}
       >
-        {isSubmitting ? "Starting Analysis..." : "Analyze & Generate Campaign"}
-      </button>
+        {/* Shimmer overlay on hover */}
+        <span
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          style={{
+            background: "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%)",
+            backgroundSize: "200% 100%",
+            animation: "shimmer 1.5s ease-in-out infinite",
+          }}
+        />
+        <span className="relative flex items-center justify-center gap-2">
+          {isSubmitting ? (
+            <>
+              <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              Analyzing...
+            </>
+          ) : (
+            <>
+              Generate Campaign
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14" />
+                <path d="M12 5l7 7-7 7" />
+              </svg>
+            </>
+          )}
+        </span>
+      </motion.button>
+
+      <p className="text-center text-xs" style={{ color: "var(--text-muted)" }}>
+        No sign-up required. Your campaign will be ready in minutes.
+      </p>
     </form>
   );
 }

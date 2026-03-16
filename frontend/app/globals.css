@@ -32,6 +32,20 @@
   --success: #10b981;
   --error: #ef4444;
   --warning: #f59e0b;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(16, 28, 49, 0.6);
+  --glass-border: rgba(0, 255, 255, 0.12);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+
+  /* Neumorphism */
+  --neu-shadow-light: rgba(30, 58, 95, 0.5);
+  --neu-shadow-dark: rgba(0, 0, 0, 0.4);
+
+  /* Claymorphism */
+  --clay-shadow: 0 6px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --clay-radius: 20px;
+
   color-scheme: dark;
 }
 
@@ -56,6 +70,19 @@
   --success: #059669;
   --error: #dc2626;
   --warning: #d97706;
+
+  /* Glassmorphism (light) */
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(0, 139, 139, 0.15);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+
+  /* Neumorphism (light) */
+  --neu-shadow-light: rgba(255, 255, 255, 0.8);
+  --neu-shadow-dark: rgba(180, 200, 220, 0.5);
+
+  /* Claymorphism (light) */
+  --clay-shadow: 0 6px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
   color-scheme: light;
 }
 
@@ -65,7 +92,44 @@ body {
   color: var(--text-primary);
 }
 
-/* ----- Pipeline wave animation ----- */
+/* ===== Morphism Utilities ===== */
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-strong {
+  background: var(--glass-bg);
+  backdrop-filter: blur(40px) saturate(1.6);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), 0 0 60px rgba(0, 255, 255, 0.03);
+}
+
+.neu-raised {
+  box-shadow:
+    6px 6px 16px var(--neu-shadow-dark),
+    -4px -4px 12px var(--neu-shadow-light);
+}
+
+.neu-inset {
+  box-shadow:
+    inset 4px 4px 10px var(--neu-shadow-dark),
+    inset -3px -3px 8px var(--neu-shadow-light);
+}
+
+.clay {
+  box-shadow: var(--clay-shadow);
+  border-radius: var(--clay-radius);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ===== Animations ===== */
+
 @keyframes wave-flow {
   0% { transform: translateX(-100%); opacity: 0; }
   30% { opacity: 1; }
@@ -98,6 +162,32 @@ body {
   100% { background-position: 200% 0; }
 }
 
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes glow-ring {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.05); }
+}
+
+@keyframes subtle-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes text-reveal {
+  0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+
 .animate-wave-flow {
   animation: wave-flow 2s ease-in-out infinite;
 }
@@ -126,6 +216,15 @@ body {
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-gradient-shift {
+  background-size: 200% 200%;
+  animation: gradient-shift 8s ease infinite;
+}
+
 /* Staggered stage animations */
 .stage-delay-0 { animation-delay: 0ms; }
 .stage-delay-1 { animation-delay: 100ms; }
@@ -133,7 +232,26 @@ body {
 .stage-delay-3 { animation-delay: 300ms; }
 .stage-delay-4 { animation-delay: 400ms; }
 
-/* Scrollbar styling */
+/* ===== Landing page hero gradient ===== */
+.hero-gradient {
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 40%,
+    rgba(0, 255, 255, 0.06) 0%,
+    rgba(0, 255, 255, 0.02) 40%,
+    transparent 70%
+  );
+}
+
+[data-theme="light"] .hero-gradient {
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 40%,
+    rgba(0, 139, 139, 0.06) 0%,
+    rgba(0, 139, 139, 0.02) 40%,
+    transparent 70%
+  );
+}
+
+/* ===== Scrollbar ===== */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
