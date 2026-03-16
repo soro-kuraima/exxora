@@ -105,9 +105,16 @@
                 echo "Dependencies installed."
               fi
 
-              # ── Playwright ─────────────────────────────────────────
-              export PLAYWRIGHT_BROWSERS_PATH="${pkgs.playwright-driver.browsers}"
-              export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+              # ── Playwright / crawl4ai ──────────────────────────────
+              # crawl4ai uses patchright (undetected Playwright fork),
+              # which needs browsers installed via `playwright install chromium`.
+              # We store them in the project cache dir to keep them writable.
+              export PLAYWRIGHT_BROWSERS_PATH="$EXXORA_ENV/playwright"
+              if [ ! -d "$PLAYWRIGHT_BROWSERS_PATH" ]; then
+                echo "Installing Playwright browsers for crawl4ai ..."
+                mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
+                playwright install chromium
+              fi
 
               # ── Google Cloud (project-scoped) ──────────────────────
               export CLOUDSDK_CONFIG="$PWD/.gcloud"

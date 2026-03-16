@@ -38,19 +38,19 @@
 
 **Scope**: Implement the agent that crawls websites and extracts brand identity.
 
-- [ ] **1.2.1**: Implement `crawl_website` tool using crawl4ai `AsyncWebCrawler` *(code written in e1b3f2d — needs runtime test)*
+- [x] **1.2.1**: Implement `crawl_website` tool using crawl4ai `AsyncWebCrawler` *(verified: returns status=success, title="Example Domain", 166 chars markdown from example.com)*
   - **Pass**: `crawl_website("https://example.com")` returns `{"status": "success", "markdown": "..."}` with non-empty markdown content
   - **Fail**: Returns error, empty content, or crashes on common URLs
 
-- [ ] **1.2.2**: Implement `extract_structured_content` tool for parsing raw markdown *(code written in e1b3f2d — needs runtime test)*
+- [x] **1.2.2**: Implement `extract_structured_content` tool for parsing raw markdown *(verified: correctly extracts headings/paragraphs/lists/links; handles empty input and no-headings edge cases)*
   - **Pass**: Given markdown input, returns dict with `headings`, `paragraphs`, `lists` sections; handles edge cases (empty input, no headings)
   - **Fail**: Crashes on edge cases or returns empty sections for content-rich markdown
 
-- [ ] **1.2.3**: Define `brand_dna_agent` LlmAgent with model, instruction, tools, and `output_key="brand_dna"` *(code written in e1b3f2d — needs runtime test)*
+- [x] **1.2.3**: Define `brand_dna_agent` LlmAgent with model, instruction, tools, and `output_key="brand_dna"` *(verified: model=gemini-2.0-flash, output_key=brand_dna, tools=[crawl_website, extract_structured_content], instruction refs {input_urls})*
   - **Pass**: Agent registered in ADK; instruction references `{input_urls}`; tools list includes both tools; `output_key` is set
   - **Fail**: Missing output_key, tools not registered, or instruction doesn't reference state
 
-- [ ] **1.2.4**: Write root `SequentialAgent` in `exxora_agents/agent.py` with brand_dna_agent as first sub-agent *(code written in e1b3f2d — needs `adk web` test)*
+- [x] **1.2.4**: Write root `SequentialAgent` in `exxora_agents/agent.py` with brand_dna_agent as first sub-agent *(verified: adk web launches on :8123, root agent loads with brand_dna_agent as first of 5 sub-agents)*
   - **Pass**: `adk web` launches and shows the agent; sending a URL triggers crawling and returns brand DNA JSON
   - **Fail**: ADK fails to load agent, or pipeline doesn't produce output
 

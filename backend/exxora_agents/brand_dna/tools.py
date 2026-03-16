@@ -23,12 +23,23 @@ async def crawl_website(url: str) -> dict:
     try:
         async with AsyncWebCrawler() as crawler:
             result = await crawler.arun(url=url)
+
+            if not result.success:
+                return {
+                    "status": "error",
+                    "url": url,
+                    "message": result.error_message or "Crawl failed",
+                }
+
+            metadata = result.metadata or {}
+            markdown = result.markdown or ""
+
             return {
                 "status": "success",
                 "url": url,
-                "markdown": result.markdown[:MAX_CRAWL_CONTENT_LENGTH],
-                "title": getattr(result, "title", "") or "",
-                "description": getattr(result, "description", "") or "",
+                "markdown": markdown[:MAX_CRAWL_CONTENT_LENGTH],
+                "title": metadata.get("title") or "",
+                "description": metadata.get("description") or "",
             }
     except Exception as e:
         logger.exception("Failed to crawl %s", url)
