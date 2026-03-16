@@ -151,6 +151,19 @@ export function buildAssetUrl(projectId: string, artifactKey: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Retry pipeline from a specific stage
+// ---------------------------------------------------------------------------
+
+export async function retryFromStage(
+  projectId: string,
+  stage: string,
+): Promise<{ project_id: string; status: string; from_stage: string }> {
+  return apiFetch(`/api/projects/${projectId}/retry?stage=${stage}`, {
+    method: "POST",
+  });
+}
+
+// ---------------------------------------------------------------------------
 // SSE progress stream with reconnection
 // ---------------------------------------------------------------------------
 

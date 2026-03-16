@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from ..shared.config import REASONING_MODEL
+from ..shared.config import MODEL_CHAINS
 from .tools import (
     compose_brand_story,
     generate_ad_creative,
@@ -19,7 +19,7 @@ from .tools import (
 
 campaign_kit_agent = LlmAgent(
     name="campaign_kit_agent",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["campaign_kit_agent"][0],
     description=(
         "Generates creative campaign assets including social posts with images, "
         "ad creatives, video ads, and interleaved brand stories."

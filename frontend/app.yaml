@@ -1,20 +1,12 @@
-runtime: custom
-env: flex
+runtime: nodejs22
+env: standard
 
-resources:
-  cpu: 1
-  memory_gb: 0.5
-  disk_size_gb: 10
+instance_class: F2
 
 automatic_scaling:
-  min_num_instances: 1
-  max_num_instances: 3
-  cool_down_period_sec: 120
-  cpu_utilization:
-    target_utilization: 0.6
+  min_instances: 0
+  max_instances: 3
+  target_cpu_utilization: 0.6
 
-liveness_check:
-  path: "/"
-
-readiness_check:
-  path: "/"
+env_variables:
+  NEXT_PUBLIC_API_URL: BACKEND_URL_PLACEHOLDER

@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { subscribeToProgress } from "@/lib/api";
+import { retryFromStage, subscribeToProgress } from "@/lib/api";
 
 type StageStatus = "pending" | "running" | "complete" | "error";
 
 interface PipelineStage {
   name: string;
   agent: string;
+  stageKey: string;
   status: StageStatus;
   description: string;
   icon: string;
@@ -18,6 +19,7 @@ const INITIAL_STAGES: PipelineStage[] = [
   {
     name: "Brand DNA",
     agent: "brand_dna_agent",
+    stageKey: "brand_dna",
     status: "pending",
     description: "Analyzing website content and extracting brand identity",
     icon: "DNA",
@@ -25,6 +27,7 @@ const INITIAL_STAGES: PipelineStage[] = [
   {
     name: "Market Research",
     agent: "market_research_agent",
+    stageKey: "market_research",
     status: "pending",
     description: "Researching audience segments and platform strategy",
     icon: "MR",
@@ -32,6 +35,7 @@ const INITIAL_STAGES: PipelineStage[] = [
   {
     name: "Campaign Kit",
     agent: "campaign_kit_agent",
+    stageKey: "campaign_kit",
     status: "pending",
     description: "Generating creative assets — posts, images, videos",
     icon: "CK",
@@ -39,6 +43,7 @@ const INITIAL_STAGES: PipelineStage[] = [
   {
     name: "Campaign Launch",
     agent: "campaign_launch_agent",
+    stageKey: "campaign_launch",
     status: "pending",
     description: "Launching campaigns across advertising platforms",
     icon: "CL",
@@ -46,6 +51,7 @@ const INITIAL_STAGES: PipelineStage[] = [
   {
     name: "Performance Monitor",
     agent: "campaign_monitor_agent",
+    stageKey: "campaign_monitor",
     status: "pending",
     description: "Tracking KPIs and generating optimization insights",
     icon: "PM",
@@ -55,14 +61,29 @@ const INITIAL_STAGES: PipelineStage[] = [
 export function PipelineProgress({ projectId }: { projectId: string }) {
   const [stages, setStages] = useState<PipelineStage[]>(INITIAL_STAGES);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const unsubRef = useRef<(() => void) | null>(null);
+
   const hasRunning = stages.some((s) => s.status === "running");
+  const hasError = stages.some((s) => s.status === "error");
 
   const handleSSEEvent = useCallback(
     (event: { agent: string; status: string; progress: number; step?: string }) => {
+      // Map backend stage names to frontend agent names
+      const stageNameToAgent: Record<string, string> = {
+        brand_dna: "brand_dna_agent",
+        market_research: "market_research_agent",
+        campaign_kit: "campaign_kit_agent",
+        campaign_launch: "campaign_launch_agent",
+        campaign_monitor: "campaign_monitor_agent",
+      };
+
+      const agentName = stageNameToAgent[event.agent] ?? event.agent;
+
       setStages((prev) =>
         prev.map((stage) => {
-          if (stage.agent === event.agent) {
+          if (stage.agent === agentName) {
             return {
               ...stage,
               status: event.status as StageStatus,
@@ -76,11 +97,18 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
     [],
   );
 
-  useEffect(() => {
-    const unsubscribe = subscribeToProgress(projectId, handleSSEEvent);
-    return unsubscribe;
+  // Subscribe to SSE
+  const subscribe = useCallback(() => {
+    unsubRef.current?.();
+    unsubRef.current = subscribeToProgress(projectId, handleSSEEvent);
   }, [projectId, handleSSEEvent]);
 
+  useEffect(() => {
+    subscribe();
+    return () => unsubRef.current?.();
+  }, [subscribe]);
+
+  // Timer
   useEffect(() => {
     if (hasRunning && !timerRef.current) {
       timerRef.current = setInterval(() => {
@@ -95,6 +123,37 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
     };
   }, [hasRunning]);
 
+  const handleRetry = useCallback(
+    async (stageKey: string) => {
+      setRetrying(true);
+      try {
+        // Reset the errored stage and all stages after it to pending
+        setStages((prev) => {
+          const idx = prev.findIndex((s) => s.stageKey === stageKey);
+          return prev.map((s, i) =>
+            i >= idx ? { ...s, status: "pending" as StageStatus, step: undefined } : s,
+          );
+        });
+
+        await retryFromStage(projectId, stageKey);
+
+        // Re-subscribe to SSE for the new run
+        setElapsedMs(0);
+        subscribe();
+      } catch {
+        // Restore error state if retry request failed
+        setStages((prev) =>
+          prev.map((s) =>
+            s.stageKey === stageKey ? { ...s, status: "error" as StageStatus } : s,
+          ),
+        );
+      } finally {
+        setRetrying(false);
+      }
+    },
+    [projectId, subscribe],
+  );
+
   const completedCount = stages.filter((s) => s.status === "complete").length;
   const allComplete = completedCount === stages.length;
   const progressPct = (completedCount / stages.length) * 100;
@@ -107,9 +166,11 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
           <span className="text-gray-400">
             {allComplete
               ? "Pipeline complete"
-              : hasRunning
-                ? "Pipeline running..."
-                : "Waiting to start"}
+              : hasError
+                ? "Pipeline failed"
+                : hasRunning
+                  ? "Pipeline running..."
+                  : "Waiting to start"}
           </span>
           <span className="font-mono text-gray-500">
             {hasRunning && formatElapsed(elapsedMs)}
@@ -121,7 +182,11 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
         <div className="h-2 overflow-hidden rounded-full bg-gray-800">
           <div
             className={`h-full rounded-full transition-all duration-700 ease-out ${
-              allComplete ? "bg-green-500" : "bg-blue-500"
+              allComplete
+                ? "bg-green-500"
+                : hasError
+                  ? "bg-red-500"
+                  : "bg-blue-500"
             }`}
             style={{ width: `${progressPct}%` }}
           />
@@ -161,7 +226,9 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold">{stage.name}</h3>
-                    <StatusBadge status={stage.status} />
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={stage.status} />
+                    </div>
                   </div>
                   <p className="mt-1 text-sm text-gray-400">
                     {stage.description}
@@ -170,6 +237,20 @@ export function PipelineProgress({ projectId }: { projectId: string }) {
                     <p className="mt-2 text-xs text-blue-400 animate-pulse">
                       {stage.step}
                     </p>
+                  )}
+                  {stage.status === "error" && (
+                    <div className="mt-3 flex items-center gap-3">
+                      <p className="text-xs text-red-400">
+                        Stage failed — likely due to rate limits
+                      </p>
+                      <button
+                        onClick={() => handleRetry(stage.stageKey)}
+                        disabled={retrying}
+                        className="shrink-0 rounded-md bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/30 disabled:opacity-50"
+                      >
+                        {retrying ? "Retrying..." : "Retry from here"}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

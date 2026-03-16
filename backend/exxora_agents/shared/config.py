@@ -4,7 +4,78 @@ from __future__ import annotations
 
 import os
 
-# Gemini model identifiers
+# ---------------------------------------------------------------------------
+# Model fallback chains — ordered by preference (primary -> last resort).
+# Load is distributed across different model families to avoid per-model
+# rate limits.  When a 429/RESOURCE_EXHAUSTED error occurs, the next model
+# in the chain is tried automatically.
+# ---------------------------------------------------------------------------
+
+MODEL_CHAINS: dict[str, list[str]] = {
+    # --- Agent orchestration models (keyed by agent *name*) ----------------
+    # Only models verified as accessible in the project are included.
+    # Load is distributed: pro-heavy agents start with 2.5-pro,
+    # lightweight agents start with 2.5-flash-lite, mid-tier with 2.5-flash.
+    "brand_dna_agent": [
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+    ],
+    "source_gatherer": [
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
+    ],
+    "data_collector": [
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
+    ],
+    "research_analyst": [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
+    ],
+    "strategy_reporter": [
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+    ],
+    "campaign_kit_agent": [
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+    ],
+    "campaign_launch_agent": [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
+    ],
+    "campaign_monitor_agent": [
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+    ],
+    # --- Creative tool models (keyed by media type) ------------------------
+    "image": [
+        "gemini-2.5-flash-image",
+        "imagen-4.0-generate-001",
+        "imagen-4.0-fast-generate-001",
+    ],
+    "video": [
+        "veo-3.1-generate-001",
+        "veo-3.0-generate-001",
+        "veo-3.1-fast-generate-001",
+        "veo-3.0-fast-generate-001",
+    ],
+}
+
+# Imagen models use a separate API (generate_images vs generate_content)
+IMAGEN_MODELS: set[str] = {
+    "imagen-4.0-generate-001",
+    "imagen-4.0-fast-generate-001",
+    "imagen-4.0-ultra-generate-001",
+}
+
+# Legacy model identifiers (kept for default fallback)
 REASONING_MODEL = os.getenv("EXXORA_REASONING_MODEL", "gemini-2.5-flash")
 IMAGE_MODEL = os.getenv("EXXORA_IMAGE_MODEL", "gemini-2.5-flash-image")
 VIDEO_MODEL = os.getenv("EXXORA_VIDEO_MODEL", "veo-3.0-generate-001")
@@ -44,3 +115,8 @@ MAX_PRODUCT_URLS = 5
 MAX_RESEARCH_URLS = int(os.getenv("MAX_RESEARCH_URLS", "20"))
 MAX_CONCURRENT_CRAWLS = int(os.getenv("MAX_CONCURRENT_CRAWLS", "5"))
 MAX_CRAWL_CONTENT_PER_SOURCE = int(os.getenv("MAX_CRAWL_CONTENT_PER_SOURCE", "8000"))
+
+# Pipeline rate-limit tuning
+INTER_STAGE_DELAY_SECONDS = int(os.getenv("EXXORA_INTER_STAGE_DELAY", "5"))
+FALLBACK_DELAY_SECONDS = int(os.getenv("EXXORA_FALLBACK_DELAY", "30"))
+MAX_RETRIES_PER_MODEL = int(os.getenv("EXXORA_MAX_RETRIES_PER_MODEL", "3"))

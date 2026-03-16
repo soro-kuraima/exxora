@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from ..shared.config import REASONING_MODEL
+from ..shared.config import MODEL_CHAINS
 from .tools import crawl_website, extract_structured_content
 
 brand_dna_agent = LlmAgent(
     name="brand_dna_agent",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["brand_dna_agent"][0],
     description="Analyzes website content to extract brand identity, values, products, and tone of voice.",
     instruction="""You are an expert brand strategist AI. Your job is to deeply understand a brand from its website content.
 

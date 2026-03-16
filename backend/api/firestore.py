@@ -19,7 +19,9 @@ def _get_client() -> firestore.AsyncClient:
     """Return a singleton async Firestore client."""
     global _client
     if _client is None:
-        _client = firestore.AsyncClient()
+        import os
+        database = os.getenv("FIRESTORE_DATABASE", "exxora")
+        _client = firestore.AsyncClient(database=database)
     return _client
 
 

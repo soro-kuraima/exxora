@@ -1,6 +1,6 @@
 output "backend_url" {
   description = "Cloud Run backend service URL"
-  value       = google_cloud_run_v2_service.backend.uri
+  value       = var.deploy_services ? google_cloud_run_v2_service.backend[0].uri : "(not deployed yet — set deploy_services = true)"
 }
 
 output "frontend_url" {

@@ -78,7 +78,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
       </div>
 
       {/* Values */}
-      {data.values.length > 0 && (
+      {(data.values?.length ?? 0) > 0 && (
         <Section title="Brand Values">
           <div className="flex flex-wrap gap-2">
             {data.values.map((v, i) => (
@@ -91,7 +91,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* USPs */}
-      {data.unique_selling_propositions.length > 0 && (
+      {(data.unique_selling_propositions?.length ?? 0) > 0 && (
         <Section title="Unique Selling Propositions">
           <ul className="space-y-2">
             {data.unique_selling_propositions.map((usp, i) => (
@@ -105,7 +105,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Color palette */}
-      {data.color_palette.length > 0 && (
+      {(data.color_palette?.length ?? 0) > 0 && (
         <Section title="Color Palette">
           <div className="flex flex-wrap gap-3">
             {data.color_palette.map((color, i) => (
@@ -119,7 +119,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Products */}
-      {data.products.length > 0 && (
+      {(data.products?.length ?? 0) > 0 && (
         <Section title="Products">
           <div className="grid gap-4 sm:grid-cols-2">
             {data.products.map((product, i) => (
@@ -131,7 +131,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
                   )}
                 </div>
                 <p className="mt-1 text-sm text-gray-400">{product.description}</p>
-                {product.features.length > 0 && (
+                {(product.features?.length ?? 0) > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {product.features.map((f, j) => (
                       <span key={j} className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
@@ -147,7 +147,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Target audience */}
-      {data.target_audience_signals.length > 0 && (
+      {(data.target_audience_signals?.length ?? 0) > 0 && (
         <Section title="Target Audience Signals">
           <div className="flex flex-wrap gap-2">
             {data.target_audience_signals.map((signal, i) => (
@@ -160,7 +160,7 @@ export function BrandDnaViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Competitors */}
-      {data.competitors.length > 0 && (
+      {(data.competitors?.length ?? 0) > 0 && (
         <Section title="Competitors">
           <div className="flex flex-wrap gap-2">
             {data.competitors.map((c, i) => (

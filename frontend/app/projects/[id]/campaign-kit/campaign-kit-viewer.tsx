@@ -71,9 +71,9 @@ export function CampaignKitViewer({ projectId }: CampaignKitViewerProps) {
     );
   }
 
-  const allAssets = [...kit.posts, ...kit.ad_creatives];
+  const allAssets = [...(kit.posts ?? []), ...(kit.ad_creatives ?? [])];
 
-  const videoAsset = kit.video_ads[0] ?? null;
+  const videoAsset = (kit.video_ads ?? [])[0] ?? null;
   const videoUrl = videoAsset?.artifact_key
     ? buildAssetUrl(projectId, videoAsset.artifact_key)
     : null;

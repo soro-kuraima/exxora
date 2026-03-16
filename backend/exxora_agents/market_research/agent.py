@@ -12,7 +12,7 @@ from __future__ import annotations
 from google.adk.agents import LlmAgent, SequentialAgent
 from google.adk.tools.google_search_tool import GoogleSearchTool
 
-from ..shared.config import REASONING_MODEL
+from ..shared.config import MODEL_CHAINS
 from .tools import batch_crawl_urls, crawl_url, plan_research_queries
 
 # ---------------------------------------------------------------------------
@@ -20,7 +20,7 @@ from .tools import batch_crawl_urls, crawl_url, plan_research_queries
 # ---------------------------------------------------------------------------
 source_gatherer_agent = LlmAgent(
     name="source_gatherer",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["source_gatherer"][0],
     description="Searches the web for market research sources relevant to the brand.",
     instruction="""\
 You are an expert marketing researcher. Your job is to find high-quality sources
@@ -40,19 +40,20 @@ platform_benchmarks, content_strategy), run the search queries and collect the
 results.
 
 **Step 3** — Output a JSON object with this structure:
-{
+{{
   "sources": [
-    {"url": "...", "title": "...", "snippet": "...", "category": "industry_trends|competitor_analysis|audience_research|platform_benchmarks|content_strategy"}
+    {{"url": "...", "title": "...", "snippet": "...", "category": "industry_trends|competitor_analysis|audience_research|platform_benchmarks|content_strategy"}}
   ]
-}
+}}
 
 Rules:
-- Aim for 15-25 unique sources across all categories.
+- Aim for 8-12 unique sources across all categories (quality over quantity).
 - Deduplicate URLs — each URL appears only once.
 - Prefer authoritative sources: industry reports, marketing blogs (HubSpot,
   Search Engine Journal, Statista, eMarketer, etc.), competitor official sites.
 - Skip paywalled, PDF-only, or low-quality sources.
-- Include the snippet/description so the next stage can prioritize which to crawl.\
+- Include the snippet/description so the next stage can prioritize which to crawl.
+- Keep search queries minimal — 1-2 per category max to avoid rate limits.\
 """,
     tools=[
         GoogleSearchTool(bypass_multi_tools_limit=True),
@@ -66,7 +67,7 @@ Rules:
 # ---------------------------------------------------------------------------
 data_collector_agent = LlmAgent(
     name="data_collector",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["data_collector"][0],
     description="Crawls discovered source URLs and extracts relevant content.",
     instruction="""\
 You are a research data collector. Your job is to crawl the sources found by the
@@ -74,7 +75,7 @@ previous stage and extract the relevant marketing data from each.
 
 Read the discovered sources: {research_sources}
 
-**Step 1** — From the sources list, select the top 15-20 most promising URLs.
+**Step 1** — From the sources list, select the top 5-8 most promising URLs.
 Prioritize sources that are likely to contain:
 - Concrete statistics and benchmarks
 - Competitor marketing strategies
@@ -91,23 +92,23 @@ the marketing-relevant information. Discard navigation, ads, footers, and
 irrelevant content.
 
 **Step 4** — Output a JSON object with this structure:
-{
+{{
   "collected_data": [
-    {
+    {{
       "url": "...",
       "title": "...",
       "category": "...",
       "key_findings": ["finding 1", "finding 2", ...],
       "statistics": ["stat 1", "stat 2", ...],
       "quotes": ["notable quote or claim with context"]
-    }
+    }}
   ],
-  "crawl_summary": {
+  "crawl_summary": {{
     "attempted": N,
     "succeeded": N,
     "failed": N
-  }
-}
+  }}
+}}
 
 Rules:
 - Be thorough — extract ALL relevant data points, stats, and insights.
@@ -124,7 +125,7 @@ Rules:
 # ---------------------------------------------------------------------------
 research_analyst_agent = LlmAgent(
     name="research_analyst",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["research_analyst"][0],
     description="Synthesizes collected research data into actionable marketing insights.",
     instruction="""\
 You are a senior marketing analyst. Your job is to synthesize all collected
@@ -157,26 +158,26 @@ Analyze the data across these dimensions:
    trends, and optimal campaign timing.
 
 Output a JSON object:
-{
-  "market_landscape": {"trends": [...], "market_size": "...", "growth": "..."},
+{{
+  "market_landscape": {{"trends": [...], "market_size": "...", "growth": "..."}},
   "audience_segments": [
-    {"persona_name": "...", "demographics": "...", "psychographics": "...",
+    {{"persona_name": "...", "demographics": "...", "psychographics": "...",
      "interests": [...], "pain_points": [...], "online_behavior": "...",
-     "preferred_platforms": [...]}
+     "preferred_platforms": [...]}}
   ],
-  "competitive_analysis": {
-    "competitors": [{"name": "...", "strengths": [...], "weaknesses": [...], "marketing_approach": "..."}],
+  "competitive_analysis": {{
+    "competitors": [{{"name": "...", "strengths": [...], "weaknesses": [...], "marketing_approach": "..."}}],
     "market_gaps": [...],
     "differentiation_opportunities": [...]
-  },
+  }},
   "platform_analysis": [
-    {"platform": "...", "relevance_score": "high|medium|low",
-     "typical_ctr": "...", "typical_cpc": "...", "best_content_formats": [...]}
+    {{"platform": "...", "relevance_score": "high|medium|low",
+     "typical_ctr": "...", "typical_cpc": "...", "best_content_formats": [...]}}
   ],
   "messaging_themes": [...],
-  "budget_insights": {"recommended_split": {...}, "seasonal_notes": "..."},
+  "budget_insights": {{"recommended_split": {{...}}, "seasonal_notes": "..."}},
   "sources_cited": ["url1", "url2", ...]
-}
+}}
 
 Rules:
 - Every insight should be backed by data from the collected sources.
@@ -194,7 +195,7 @@ Rules:
 # ---------------------------------------------------------------------------
 strategy_reporter_agent = LlmAgent(
     name="strategy_reporter",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["strategy_reporter"][0],
     description="Formats research insights into the final MarketStrategy JSON.",
     instruction="""\
 You are a marketing strategy consultant. Your job is to take the deep research
@@ -205,9 +206,9 @@ Read the research insights: {research_insights}
 
 Produce a structured JSON object with ALL of these sections:
 
-{
+{{
   "audience_segments": [
-    {
+    {{
       "persona_name": "descriptive name",
       "demographics": "age, gender, income, location, education",
       "psychographics": "values, lifestyle, attitudes",
@@ -215,35 +216,35 @@ Produce a structured JSON object with ALL of these sections:
       "pain_points": ["pain1", "pain2"],
       "online_behavior": "how they consume content online",
       "preferred_platforms": ["platform1", "platform2"]
-    }
+    }}
   ],
   "platform_recommendations": [
-    {
+    {{
       "platform": "Google Ads|Meta/Instagram|LinkedIn|X/Twitter",
       "rationale": "why this platform for this brand",
       "content_types": ["carousel", "video", "static image", ...],
       "posting_frequency": "e.g., 5x/week",
       "optimal_timing": "e.g., weekdays 9-11am EST"
-    }
+    }}
   ],
   "messaging_themes": ["theme1", "theme2", "theme3"],
   "content_formats": ["short-form video", "carousel", "infographic", ...],
-  "targeting_signals": {
+  "targeting_signals": {{
     "keywords": ["kw1", "kw2"],
     "interests": ["interest1", "interest2"],
     "behaviors": ["behavior1"],
     "lookalike_signals": ["signal1"]
-  },
-  "budget_allocation": {
+  }},
+  "budget_allocation": {{
     "Google Ads": 0.35,
     "Meta/Instagram": 0.30,
     "LinkedIn": 0.20,
     "X/Twitter": 0.15
-  },
+  }},
   "campaign_timeline": [
-    {"day": "Day 1", "platform": "...", "content_type": "...", "topic": "..."}
+    {{"day": "Day 1", "platform": "...", "content_type": "...", "topic": "..."}}
   ]
-}
+}}
 
 Rules:
 - Include 3-5 audience segments derived from the research.

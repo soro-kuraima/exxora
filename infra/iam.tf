@@ -31,3 +31,10 @@ resource "google_project_iam_member" "backend_vertex_ai" {
   role    = "roles/aiplatform.user"
   member  = "serviceAccount:${google_service_account.backend.email}"
 }
+
+# App Engine flex service agent needs network access
+resource "google_project_iam_member" "appengine_service_agent" {
+  project = var.project_id
+  role    = "roles/compute.networkViewer"
+  member  = "serviceAccount:service-562958812192@gae-api-prod.google.com.iam.gserviceaccount.com"
+}

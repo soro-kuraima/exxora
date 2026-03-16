@@ -19,6 +19,7 @@ resource "google_project_service" "apis" {
   for_each = toset([
     "run.googleapis.com",
     "appengine.googleapis.com",
+    "compute.googleapis.com",
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
     "secretmanager.googleapis.com",

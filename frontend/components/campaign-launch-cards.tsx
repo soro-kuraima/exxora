@@ -49,7 +49,7 @@ export function CampaignLaunchCards({
     );
   }
 
-  const hasErrors = data.errors.length > 0;
+  const hasErrors = (data.errors?.length ?? 0) > 0;
 
   return (
     <div className="space-y-6">
@@ -167,7 +167,7 @@ function PlatformCard({ campaign }: { campaign: LaunchedCampaign }) {
 
         {/* Resources created */}
         {campaign.resources_created &&
-          Object.keys(campaign.resources_created).length > 0 && (
+          (Object.keys(campaign.resources_created ?? {}).length) > 0 && (
             <div>
               <p className="mb-1 text-xs text-gray-500">Resources Created</p>
               <div className="space-y-1">
@@ -194,7 +194,7 @@ function PlatformCard({ campaign }: { campaign: LaunchedCampaign }) {
 
         {/* Targeting summary */}
         {campaign.targeting &&
-          Object.keys(campaign.targeting).length > 0 && (
+          (Object.keys(campaign.targeting ?? {}).length) > 0 && (
             <div>
               <p className="mb-1 text-xs text-gray-500">Targeting</p>
               <div className="flex flex-wrap gap-1">
@@ -214,7 +214,7 @@ function PlatformCard({ campaign }: { campaign: LaunchedCampaign }) {
 
         {/* Settings preview */}
         {campaign.settings &&
-          Object.keys(campaign.settings).length > 0 && (
+          (Object.keys(campaign.settings ?? {}).length) > 0 && (
             <SettingsPreview settings={campaign.settings} />
           )}
       </div>

@@ -182,7 +182,7 @@ export function AssetGallery({ assets, projectId }: AssetGalleryProps) {
               </p>
             )}
 
-            {selectedAsset.hashtags.length > 0 && (
+            {(selectedAsset.hashtags?.length ?? 0) > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {selectedAsset.hashtags.map((tag) => (
                   <span

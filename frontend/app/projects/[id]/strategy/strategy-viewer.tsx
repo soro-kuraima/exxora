@@ -53,7 +53,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-8">
       {/* Audience Segments */}
-      {data.audience_segments.length > 0 && (
+      {(data.audience_segments?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Audience Segments</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -64,7 +64,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
                 {seg.psychographics && (
                   <p className="mt-2 text-sm text-gray-300">{seg.psychographics}</p>
                 )}
-                {seg.pain_points.length > 0 && (
+                {(seg.pain_points?.length ?? 0) > 0 && (
                   <div className="mt-3">
                     <span className="text-xs font-medium text-gray-500">Pain Points</span>
                     <ul className="mt-1 space-y-1">
@@ -77,7 +77,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
                     </ul>
                   </div>
                 )}
-                {seg.preferred_platforms.length > 0 && (
+                {(seg.preferred_platforms?.length ?? 0) > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1">
                     {seg.preferred_platforms.map((p, j) => (
                       <span key={j} className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
@@ -93,7 +93,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Platform Recommendations */}
-      {data.platform_recommendations.length > 0 && (
+      {(data.platform_recommendations?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Platform Recommendations</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +101,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
               <div key={i} className="rounded-lg border border-gray-800 bg-gray-900 p-5">
                 <h3 className="font-medium text-green-400">{rec.platform}</h3>
                 <p className="mt-2 text-sm text-gray-300">{rec.rationale}</p>
-                {rec.content_types.length > 0 && (
+                {(rec.content_types?.length ?? 0) > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1">
                     {rec.content_types.map((ct, j) => (
                       <span key={j} className="rounded bg-green-500/20 px-2 py-0.5 text-xs text-green-300">
@@ -121,7 +121,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Messaging Themes */}
-      {data.messaging_themes.length > 0 && (
+      {(data.messaging_themes?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Messaging Themes</h2>
           <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
@@ -137,7 +137,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Budget Allocation */}
-      {Object.keys(data.budget_allocation).length > 0 && (
+      {(Object.keys(data.budget_allocation ?? {}).length) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Budget Allocation</h2>
           <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
@@ -162,7 +162,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Content Formats */}
-      {data.content_formats.length > 0 && (
+      {(data.content_formats?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Content Formats</h2>
           <div className="rounded-lg border border-gray-800 bg-gray-900 p-5">
@@ -178,7 +178,7 @@ export function StrategyViewer({ projectId }: { projectId: string }) {
       )}
 
       {/* Campaign Timeline */}
-      {data.campaign_timeline.length > 0 && (
+      {(data.campaign_timeline?.length ?? 0) > 0 && (
         <section>
           <h2 className="mb-4 text-xl font-semibold">Campaign Timeline</h2>
           <div className="space-y-3">

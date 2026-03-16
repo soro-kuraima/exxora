@@ -67,7 +67,7 @@ export function CampaignDashboard({
       <PlatformComparison metrics={data.campaign_metrics} />
 
       {/* Daily Breakdown Line Chart */}
-      {data.daily_breakdown.length > 0 && (
+      {(data.daily_breakdown?.length ?? 0) > 0 && (
         <DailyTrendChart breakdown={data.daily_breakdown} />
       )}
 
@@ -86,7 +86,7 @@ export function CampaignDashboard({
       </div>
 
       {/* Insights */}
-      {data.insights.length > 0 && (
+      {(data.insights?.length ?? 0) > 0 && (
         <div>
           <h3 className="mb-3 text-lg font-semibold">Insights</h3>
           <div className="space-y-2">
@@ -108,7 +108,7 @@ export function CampaignDashboard({
       )}
 
       {/* Recommendations */}
-      {data.recommendations.length > 0 && (
+      {(data.recommendations?.length ?? 0) > 0 && (
         <div>
           <h3 className="mb-3 text-lg font-semibold">Recommendations</h3>
           <div className="space-y-2">

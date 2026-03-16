@@ -1,5 +1,7 @@
 # Cloud Run service for the backend API
+# Only created after images are pushed (deploy_services = true)
 resource "google_cloud_run_v2_service" "backend" {
+  count    = var.deploy_services ? 1 : 0
   name     = "exxora-backend"
   location = var.region
   ingress  = "INGRESS_TRAFFIC_ALL"
@@ -22,7 +24,7 @@ resource "google_cloud_run_v2_service" "backend" {
       resources {
         limits = {
           cpu    = "2"
-          memory = "2Gi"
+          memory = "8Gi"
         }
       }
 
@@ -51,6 +53,10 @@ resource "google_cloud_run_v2_service" "backend" {
         name  = "FRONTEND_URL"
         value = "https://${var.project_id}.uc.r.appspot.com"
       }
+      env {
+        name  = "FIRESTORE_DATABASE"
+        value = "exxora"
+      }
 
       # Secret from Secret Manager
       env {
@@ -67,9 +73,10 @@ resource "google_cloud_run_v2_service" "backend" {
         http_get {
           path = "/health"
         }
-        initial_delay_seconds = 5
+        initial_delay_seconds = 10
         period_seconds        = 10
-        failure_threshold     = 3
+        failure_threshold     = 12
+        timeout_seconds       = 5
       }
     }
   }
@@ -82,9 +89,10 @@ resource "google_cloud_run_v2_service" "backend" {
 
 # Allow unauthenticated access to the backend API
 resource "google_cloud_run_v2_service_iam_member" "backend_public" {
+  count    = var.deploy_services ? 1 : 0
   project  = var.project_id
   location = var.region
-  name     = google_cloud_run_v2_service.backend.name
+  name     = google_cloud_run_v2_service.backend[0].name
   role     = "roles/run.invoker"
   member   = "allUsers"
 }

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from ..shared.config import REASONING_MODEL
+from ..shared.config import MODEL_CHAINS
 from .tools import fetch_campaign_metrics, generate_performance_report
 
 campaign_monitor_agent = LlmAgent(
     name="campaign_monitor_agent",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["campaign_monitor_agent"][0],
     description=(
         "Monitors campaign performance across all advertising platforms, "
         "tracks KPIs, compares against industry benchmarks, and generates "
@@ -65,18 +65,18 @@ Using the report framework and benchmarks returned, produce your final structure
 Return a JSON object with this exact structure:
 
 ```json
-{
-  "campaign_metrics": {
-    "google_ads": {
+{{
+  "campaign_metrics": {{
+    "google_ads": {{
       "impressions": 0, "clicks": 0, "ctr": 0.0,
       "conversions": 0, "spend": 0.0, "revenue": 0.0,
       "roas": 0.0, "cpc": 0.0, "engagement_rate": 0.0
-    },
-    "meta": { ... },
-    "linkedin": { ... },
-    "x": { ... }
-  },
-  "aggregated_totals": {
+    }},
+    "meta": {{ ... }},
+    "linkedin": {{ ... }},
+    "x": {{ ... }}
+  }},
+  "aggregated_totals": {{
     "total_impressions": 0,
     "total_clicks": 0,
     "total_conversions": 0,
@@ -84,8 +84,8 @@ Return a JSON object with this exact structure:
     "total_revenue": 0.0,
     "overall_ctr": 0.0,
     "overall_roas": 0.0
-  },
-  "daily_breakdown": { ... },
+  }},
+  "daily_breakdown": {{ ... }},
   "insights": [
     "Specific insight referencing actual numbers and benchmark comparison...",
     "..."
@@ -95,7 +95,7 @@ Return a JSON object with this exact structure:
     "..."
   ],
   "executive_summary": "2-3 sentence overview of campaign performance..."
-}
+}}
 ```
 
 ## Rules

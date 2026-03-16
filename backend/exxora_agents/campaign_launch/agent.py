@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from ..shared.config import REASONING_MODEL
+from ..shared.config import MODEL_CHAINS
 from .tools import launch_google_ads, launch_linkedin_ads, launch_meta_ads, launch_x_ads
 
 campaign_launch_agent = LlmAgent(
     name="campaign_launch_agent",
-    model=REASONING_MODEL,
+    model=MODEL_CHAINS["campaign_launch_agent"][0],
     description="Launches marketing campaigns on advertising platforms based on the campaign kit and strategy.",
     instruction="""You are a senior media buyer and campaign operations specialist.
 

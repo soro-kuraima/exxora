@@ -3,65 +3,69 @@
 These tools are the core of the Creative Storyteller hackathon submission.
 They use response_modalities=["TEXT", "IMAGE"] to generate text and images
 in a single call, producing rich mixed-media content.
+
+All image and video calls go through the model-fallback utility so that
+429 / RESOURCE_EXHAUSTED errors are handled automatically by cycling
+through the configured model chains.
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
 
-from google import genai
 from google.adk.tools import ToolContext
 from google.genai import types
 
-from ..shared.config import IMAGE_MODEL, VIDEO_MODEL
+from ..shared.model_fallback import (
+    generate_image_content,
+    generate_video_with_fallback,
+)
+from ..shared.storage import upload_bytes
 
 logger = logging.getLogger(__name__)
 
-_client: genai.Client | None = None
 
-MAX_RETRIES = 4
-BASE_DELAY = 15  # seconds — image model has strict rate limits
+def _get_project_id(tool_context: ToolContext) -> str:
+    """Extract project_id from the session state or session_id."""
+    state = getattr(tool_context, "state", {}) or {}
+    if "project_id" in state:
+        return state["project_id"]
+    # Fallback: parse from session_id (format: s_{project_id}_{agent}_{n}_{m})
+    sid = getattr(tool_context, "session_id", "") or ""
+    parts = sid.split("_")
+    if len(parts) >= 2:
+        return parts[1]
+    return "unknown"
 
 
-def _get_client() -> genai.Client:
-    """Return a lazily-initialized Gemini client."""
-    global _client
-    if _client is None:
-        _client = genai.Client()
-    return _client
+async def _save_asset(
+    tool_context: ToolContext,
+    filename: str,
+    data: bytes,
+    mime_type: str,
+) -> str:
+    """Save an artifact to both ADK context and GCS.
 
+    Returns the GCS blob name used for the frontend download endpoint.
+    """
+    # Save to ADK artifact service (in-memory, for pipeline state)
+    await tool_context.save_artifact(
+        filename=filename,
+        artifact=types.Part(
+            inline_data=types.Blob(mime_type=mime_type, data=data),
+        ),
+    )
 
-async def _generate_with_retry(
-    prompt: str,
-    model: str = IMAGE_MODEL,
-    modalities: list[str] | None = None,
-) -> types.GenerateContentResponse:
-    """Call Gemini with exponential backoff on rate-limit errors."""
-    if modalities is None:
-        modalities = ["TEXT", "IMAGE"]
+    # Also persist to GCS for the frontend
+    project_id = _get_project_id(tool_context)
+    blob_name = f"projects/{project_id}/{filename}"
+    try:
+        upload_bytes(data, blob_name, content_type=mime_type)
+        logger.info("Saved asset to GCS: %s", blob_name)
+    except Exception:
+        logger.exception("Failed to save asset to GCS: %s", blob_name)
 
-    for attempt in range(MAX_RETRIES):
-        try:
-            response = await _get_client().aio.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_modalities=modalities,
-                ),
-            )
-            return response
-        except Exception as e:
-            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                delay = BASE_DELAY * (2 ** attempt)
-                logger.warning(
-                    "Rate limited (attempt %d/%d), retrying in %ds",
-                    attempt + 1, MAX_RETRIES, delay,
-                )
-                await asyncio.sleep(delay)
-            else:
-                raise
-    raise RuntimeError(f"Failed after {MAX_RETRIES} retries due to rate limiting")
+    return blob_name
 
 
 async def generate_social_post_with_image(
@@ -97,7 +101,7 @@ async def generate_social_post_with_image(
     )
 
     try:
-        response = await _generate_with_retry(prompt)
+        text_parts, images, model_used = await generate_image_content(prompt)
     except Exception as e:
         logger.exception("Social post generation failed for %s/%s", platform, post_theme)
         return {
@@ -107,31 +111,22 @@ async def generate_social_post_with_image(
             "theme": post_theme,
         }
 
-    text_parts = []
     artifact_key = f"post_{platform}_{post_theme[:20].replace(' ', '_').lower()}.png"
     image_saved = False
 
-    for part in response.candidates[0].content.parts:
-        if part.text:
-            text_parts.append(part.text)
-        elif part.inline_data:
-            await tool_context.save_artifact(
-                filename=artifact_key,
-                artifact=types.Part(
-                    inline_data=types.Blob(
-                        mime_type=part.inline_data.mime_type,
-                        data=part.inline_data.data,
-                    )
-                ),
-            )
-            image_saved = True
+    if images:
+        img_bytes, mime = images[0]
+        blob_name = await _save_asset(tool_context, artifact_key, img_bytes, mime)
+        image_saved = True
 
     return {
         "status": "success",
         "platform": platform,
         "copy": "\n".join(text_parts),
         "image_artifact": artifact_key if image_saved else None,
+        "gcs_path": blob_name if image_saved else None,
         "theme": post_theme,
+        "model_used": model_used,
     }
 
 
@@ -165,7 +160,7 @@ async def generate_ad_creative(
     )
 
     try:
-        response = await _generate_with_retry(prompt)
+        text_parts, images, model_used = await generate_image_content(prompt)
     except Exception as e:
         logger.exception("Ad creative generation failed for %s/%s", ad_format, brand_name)
         return {
@@ -177,18 +172,11 @@ async def generate_ad_creative(
         }
 
     artifact_key = f"ad_{ad_format}_{brand_name[:15].replace(' ', '_').lower()}.png"
+    blob_name = None
 
-    for part in response.candidates[0].content.parts:
-        if part.inline_data:
-            await tool_context.save_artifact(
-                filename=artifact_key,
-                artifact=types.Part(
-                    inline_data=types.Blob(
-                        mime_type=part.inline_data.mime_type,
-                        data=part.inline_data.data,
-                    )
-                ),
-            )
+    if images:
+        img_bytes, mime = images[0]
+        blob_name = await _save_asset(tool_context, artifact_key, img_bytes, mime)
 
     return {
         "status": "success",
@@ -196,6 +184,8 @@ async def generate_ad_creative(
         "headline": headline,
         "body": body_text,
         "image_artifact": artifact_key,
+        "gcs_path": blob_name,
+        "model_used": model_used,
     }
 
 
@@ -207,7 +197,7 @@ async def generate_video_ad(
     duration: int = 6,
     aspect_ratio: str = "16:9",
 ) -> dict:
-    """Generate a short video ad using Veo.
+    """Generate a short video ad using the Veo model chain.
 
     Args:
         tool_context: ADK tool context for saving artifacts.
@@ -228,49 +218,22 @@ async def generate_video_ad(
     )
 
     try:
-        client = _get_client()
-        operation = client.models.generate_videos(
-            model=VIDEO_MODEL,
+        video_bytes, model_used = await generate_video_with_fallback(
             prompt=prompt,
-            config=types.GenerateVideosConfig(
-                aspect_ratio=aspect_ratio,
-                number_of_videos=1,
-            ),
+            aspect_ratio=aspect_ratio,
         )
 
-        # Poll for completion with async sleep to avoid blocking the event loop
-        max_wait = 300  # 5 minutes
-        elapsed = 0
-        while not operation.done and elapsed < max_wait:
-            await asyncio.sleep(10)
-            elapsed += 10
-            operation = client.operations.get(operation=operation)
-
         artifact_key = f"video_{brand_name[:15].replace(' ', '_').lower()}.mp4"
-
-        if operation.done and operation.result and operation.result.generated_videos:
-            generated_video = operation.result.generated_videos[0]
-            video_bytes = generated_video.video.video_bytes
-            await tool_context.save_artifact(
-                filename=artifact_key,
-                artifact=types.Part(
-                    inline_data=types.Blob(
-                        mime_type="video/mp4",
-                        data=video_bytes,
-                    )
-                ),
-            )
-            return {
-                "status": "success",
-                "video_artifact": artifact_key,
-                "duration": duration,
-                "script": script,
-            }
-
+        blob_name = await _save_asset(
+            tool_context, artifact_key, video_bytes, "video/mp4",
+        )
         return {
-            "status": "timeout" if elapsed >= max_wait else "error",
-            "message": "Video generation did not complete in time or produced no output.",
+            "status": "success",
+            "video_artifact": artifact_key,
+            "gcs_path": blob_name,
+            "duration": duration,
             "script": script,
+            "model_used": model_used,
         }
 
     except Exception as e:
@@ -317,7 +280,7 @@ async def compose_brand_story(
     )
 
     try:
-        response = await _generate_with_retry(prompt)
+        text_parts, images, model_used = await generate_image_content(prompt)
     except Exception as e:
         logger.exception("Brand story generation failed for %s", brand_name)
         return {
@@ -326,29 +289,31 @@ async def compose_brand_story(
             "brand": brand_name,
         }
 
-    story_parts = []
-    image_count = 0
+    story_parts: list[dict] = []
 
-    for part in response.candidates[0].content.parts:
-        if part.text:
-            story_parts.append({"type": "text", "content": part.text})
-        elif part.inline_data:
-            image_count += 1
-            artifact_key = f"story_{brand_name[:10].replace(' ', '_').lower()}_{image_count}.png"
-            await tool_context.save_artifact(
-                filename=artifact_key,
-                artifact=types.Part(
-                    inline_data=types.Blob(
-                        mime_type=part.inline_data.mime_type,
-                        data=part.inline_data.data,
-                    )
-                ),
-            )
-            story_parts.append({"type": "image", "artifact": artifact_key})
+    # Helper to save a story image and append to story_parts
+    async def _save_story_image(idx: int, img_bytes: bytes, mime: str) -> None:
+        akey = f"story_{brand_name[:10].replace(' ', '_').lower()}_{idx + 1}.png"
+        await _save_asset(tool_context, akey, img_bytes, mime)
+        story_parts.append({"type": "image", "artifact": akey})
+
+    # Gemini interleaved models return mixed text/image parts.
+    # Imagen fallback returns images only — weave them with any text we got.
+    if text_parts and images:
+        for idx, txt in enumerate(text_parts):
+            story_parts.append({"type": "text", "content": txt})
+            if idx < len(images):
+                await _save_story_image(idx, *images[idx])
+        for idx in range(len(text_parts), len(images)):
+            await _save_story_image(idx, *images[idx])
+    else:
+        for idx, (img_bytes, mime) in enumerate(images):
+            await _save_story_image(idx, img_bytes, mime)
 
     return {
         "status": "success",
         "story_parts": story_parts,
-        "total_images": image_count,
+        "total_images": len(images),
         "brand": brand_name,
+        "model_used": model_used,
     }
