@@ -133,6 +133,10 @@
                 (cd "$PWD/frontend" && npm install)
               fi
 
+              # ── Git config (project-scoped) ────────────────────────
+              git config --local user.name "Abhishek Sharma"
+              git config --local user.email "abhi.asno1@gmail.com"
+
               # ── Info ───────────────────────────────────────────────
               echo ""
               echo "Exxora dev environment ready!"
